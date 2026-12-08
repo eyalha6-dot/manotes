@@ -1,7 +1,7 @@
 // Forecast from Open-Meteo (free, no key). Place = device location or a chosen city.
 import { useEffect, useState, useSyncExternalStore } from 'react'
 
-export interface Place { name: string; lat: number; lon: number; mine?: boolean }
+export interface Place { name: string; lat: number; lon: number; mine?: boolean; home?: boolean }
 export interface Forecast {
   fetchedAt: number; tz: string
   current: { temp: number; feels: number; humidity: number; wind: number; code: number; isDay: boolean }
@@ -22,6 +22,25 @@ let places: PlacesState = (() => {
     return { list: old ? [old] : [], current: 0 }
   } catch { return { list: [], current: 0 } }
 })()
+// One-time: Eyal's preset places. Home = Petah Tikva (Em HaMoshavot area, approximate), always first.
+const PRESET_FLAG = 'manotes:weather-places-v2'
+const PRESETS: Place[] = [
+  { name: 'פתח תקווה, אם המושבות', lat: 32.1, lon: 34.9, home: true },
+  { name: 'טוקיו, יפן', lat: 35.6895, lon: 139.6917 },
+  { name: 'ניו יורק, ארה״ב', lat: 40.7128, lon: -74.006 },
+  { name: 'יער האמזונס, ברזיל', lat: -3.1, lon: -60.02 },
+]
+try {
+  if (!localStorage.getItem(PRESET_FLAG)) {
+    const rest = places.list.filter((x) => !PRESETS.some((p) => samePlaceKey(x) === samePlaceKey(p))).map((x) => ({ ...x, home: false }))
+    places = { list: [...PRESETS, ...rest], current: 0 }
+    localStorage.setItem(PLACES_KEY, JSON.stringify(places))
+    localStorage.setItem(PRESET_FLAG, '1')
+  }
+} catch { /* storage unavailable */ }
+// Every launch opens on home
+{ const h = places.list.findIndex((x) => x.home); if (h >= 0) places = { ...places, current: h } }
+function samePlaceKey(p: Place) { return `${p.lat.toFixed(2)},${p.lon.toFixed(2)}` }
 const subs = new Set<() => void>()
 function setPlaces(next: PlacesState) {
   places = { list: next.list, current: Math.max(0, Math.min(next.current, next.list.length - 1)) }
@@ -35,12 +54,20 @@ export function addPlace(p: Place) {
   const list = places.list.filter((x) => !(p.mine && x.mine))
   const i = list.findIndex((x) => samePlace(x, p))
   if (i >= 0) { setPlaces({ list, current: i }); return }
-  const next = p.mine ? [p, ...list] : [...list, p]
-  setPlaces({ list: next, current: p.mine ? 0 : next.length - 1 })
+  const at = p.mine ? (list[0]?.home ? 1 : 0) : list.length
+  const next = [...list.slice(0, at), p, ...list.slice(at)]
+  setPlaces({ list: next, current: at })
 }
 export function removePlace(i: number) {
   const list = places.list.filter((_, j) => j !== i)
   setPlaces({ list, current: places.current > i ? places.current - 1 : places.current })
+}
+/** Make a place home: it moves to the front and gets the home badge. */
+export function setHome(i: number) {
+  const p = places.list[i]; if (!p) return
+  const shown = places.list[places.current]
+  const list = [{ ...p, home: true }, ...places.list.filter((_, j) => j !== i).map((x) => ({ ...x, home: false }))]
+  setPlaces({ list, current: Math.max(0, list.findIndex((x) => samePlace(x, shown))) })
 }
 export function selectPlace(i: number) { if (i >= 0 && i < places.list.length) setPlaces({ ...places, current: i }) }
 

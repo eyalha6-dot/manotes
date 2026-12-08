@@ -654,3 +654,13 @@ textarea.input { height: auto; min-height: 220px; padding: 14px 16px; line-heigh
 /* the dim layer also covers the status-bar strip, so nothing at the top stays undimmed */
 .backdrop { top: calc(-1 * var(--safe-top) - 40px); background: rgba(16,18,24,.4); }
 .sheet.full { top: calc(var(--safe-top) + 10px); }
+
+/* ---- Weather: home place ---- */
+.wx-place-chip.home { font-weight: 800; color: var(--ink); gap: 6px; box-shadow: inset 0 0 0 1.5px currentColor; }
+.wx-place-chip.home[aria-selected="true"] { box-shadow: var(--shadow-1); }
+.wx-home-badge { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; margin: 2px 0 6px; padding: 5px 11px 5px 12px; border-radius: 999px;
+  background: rgba(255,255,255,.16); color: #fff; font-size: 13px; font-weight: 700; letter-spacing: .1px;
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.28); animation: home-badge-in .5s cubic-bezier(.2,1.2,.4,1) .12s both; }
+@keyframes home-badge-in { from { opacity: 0; transform: translateY(6px) scale(.92); } to { opacity: 1; transform: none; } }
+.home-dot { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 9px; background: var(--ink); color: var(--bg); flex-shrink: 0; }
+.pill.home { background: var(--ink); color: var(--bg); font-weight: 700; }

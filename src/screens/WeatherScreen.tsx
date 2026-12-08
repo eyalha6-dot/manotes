@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Sheet } from '../components/Sheet'
-import { IconClose, IconPin2, IconPlus, IconReset, IconSearch } from '../components/Icons'
-import { addPlace, advice, describe, getMyLocation, localHourKey, removePlace, samePlace, searchCities, selectPlace, useForecast, usePlaces, type Kind, type Place } from '../weather'
+import { IconClose, IconHome, IconPin2, IconPlus, IconReset, IconSearch } from '../components/Icons'
+import { addPlace, setHome, advice, describe, getMyLocation, localHourKey, removePlace, samePlace, searchCities, selectPlace, useForecast, usePlaces, type Kind, type Place } from '../weather'
 
 export function WeatherIcon({ kind, day = true, size = 26, tone }: { kind: Kind; day?: boolean; size?: number; tone?: 'light' }) {
   const ink = tone === 'light' ? '#FFFFFF' : '#5B6070'
@@ -58,8 +58,8 @@ export function WeatherScreen() {
       {list.length > 0 && (
         <div className="wx-places" role="tablist" aria-label="מיקומים שמורים">
           {list.map((p, i) => (
-            <button key={`${p.lat},${p.lon}`} role="tab" aria-selected={i === current} className="wx-place-chip" onClick={() => selectPlace(i)}>
-              {p.mine && <IconPin2 size={15} />}{p.name.split(',')[0]}
+            <button key={`${p.lat},${p.lon}`} role="tab" aria-selected={i === current} className={`wx-place-chip${p.home ? ' home' : ''}`} onClick={() => selectPlace(i)}>
+              {p.home ? <IconHome size={16} /> : p.mine && <IconPin2 size={15} />}{p.name.split(',')[0]}
             </button>
           ))}
           <button className="wx-place-chip add" aria-label="ניהול מיקומים" onClick={() => setChoose(true)}><IconPlus size={18} /></button>
@@ -77,12 +77,13 @@ export function WeatherScreen() {
         }}>
         <div className="wx-top">
           <button className="wx-place" onClick={() => setChoose(true)} aria-label={`מיקום: ${place.name}. לחץ לניהול מיקומים`}>
-            {place.mine && <IconPin2 size={18} />}<h1>{place.name.split(',')[0]}</h1>
+            {place.mine && !place.home && <IconPin2 size={18} />}<h1>{place.name.split(',')[0]}</h1>
           </button>
           <button className="wx-refresh" onClick={refresh} aria-label="רענן תחזית" disabled={loading}>
             <IconReset size={18} className={loading ? 'spin' : undefined} />
           </button>
         </div>
+        {place.home && <span className="wx-home-badge"><IconHome size={14} />הבית שלי · מיקום ראשי</span>}
         <span className="wx-sub">{data ? ago(data.fetchedAt) : loading ? 'טוען…' : ''}</span>
         {list.length > 1 && <div className="wx-dots" aria-hidden="true">{list.map((_, i) => <span key={i} className={i === current ? 'on' : ''} />)}</div>}
         {cur && d && <>
@@ -179,10 +180,12 @@ function PlacePicker({ onDone }: { onDone: () => void }) {
             {list.map((p, i) => (
               <div key={`${p.lat},${p.lon}`} className="row" style={{ minHeight: 56, padding: '6px 8px 6px 16px' }}>
                 <button className="row-main" style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }} onClick={() => { selectPlace(i); onDone() }}>
-                  {p.mine && <IconPin2 size={18} style={{ color: 'var(--accent)' }} />}
+                  {p.home ? <span className="home-dot"><IconHome size={16} /></span> : p.mine && <IconPin2 size={18} style={{ color: 'var(--accent)' }} />}
                   <span className="row-title" style={{ fontWeight: i === current ? 800 : 600 }}>{p.name}</span>
+                  {p.home && <span className="pill home">ראשי</span>}
                   {i === current && <span className="pill accent">מוצג</span>}
                 </button>
+                {!p.home && <button className="soft-round" aria-label={`קבע את ${p.name} כבית`} onClick={() => setHome(i)}><IconHome size={18} /></button>}
                 <button className="soft-round danger" aria-label={`הסר ${p.name}`} onClick={() => removePlace(i)}><IconClose size={18} /></button>
               </div>
             ))}
