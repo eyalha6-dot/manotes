@@ -42,6 +42,8 @@ create policy "own notes" on public.notes for all using (user_id = auth.uid()) w
 create policy "own reminders" on public.reminders for all using (user_id = auth.uid()) with check (user_id = auth.uid());
 create policy "own push subs" on public.push_subscriptions for all using (user_id = auth.uid()) with check (user_id = auth.uid());
 
+grant select, insert, update, delete on public.notes, public.reminders, public.push_subscriptions to authenticated;
+
 create index if not exists reminders_due_idx on public.reminders (due_at) where not done and not deleted;
 
 alter publication supabase_realtime add table public.notes, public.reminders;
