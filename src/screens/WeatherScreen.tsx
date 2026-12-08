@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Sheet } from '../components/Sheet'
-import { IconPin2, IconReset, IconSearch } from '../components/Icons'
-import { advice, describe, getMyLocation, localHourKey, searchCities, setPlace, useForecast, usePlace, type Kind, type Place } from '../weather'
+import { IconClose, IconPin2, IconPlus, IconReset, IconSearch } from '../components/Icons'
+import { addPlace, advice, describe, getMyLocation, localHourKey, removePlace, samePlace, searchCities, selectPlace, useForecast, usePlaces, type Kind, type Place } from '../weather'
 
 export function WeatherIcon({ kind, day = true, size = 26, tone }: { kind: Kind; day?: boolean; size?: number; tone?: 'light' }) {
   const ink = tone === 'light' ? '#FFFFFF' : '#5B6070'
@@ -29,7 +29,9 @@ function ago(ts: number) {
 }
 
 export function WeatherScreen() {
-  const place = usePlace()
+  const { list, current } = usePlaces()
+  const place = list[current] ?? null
+  const swipe = useRef<{ x: number; y: number } | null>(null)
   const { data, error, loading, refresh } = useForecast(place)
   const [choose, setChoose] = useState(false)
   const [, force] = useState(0)
@@ -53,16 +55,36 @@ export function WeatherScreen() {
 
   return (
     <>
-      <div className="wx-hero">
+      {list.length > 0 && (
+        <div className="wx-places" role="tablist" aria-label="מיקומים שמורים">
+          {list.map((p, i) => (
+            <button key={`${p.lat},${p.lon}`} role="tab" aria-selected={i === current} className="wx-place-chip" onClick={() => selectPlace(i)}>
+              {p.mine && <IconPin2 size={15} />}{p.name.split(',')[0]}
+            </button>
+          ))}
+          <button className="wx-place-chip add" aria-label="ניהול מיקומים" onClick={() => setChoose(true)}><IconPlus size={18} /></button>
+        </div>
+      )}
+      <div className="wx-hero" key={`${place.lat},${place.lon}`}
+        onTouchStart={(e) => { swipe.current = { x: e.touches[0].clientX, y: e.touches[0].clientY } }}
+        onTouchEnd={(e) => {
+          const s0 = swipe.current; swipe.current = null
+          if (!s0 || list.length < 2) return
+          const dx = e.changedTouches[0].clientX - s0.x, dy = e.changedTouches[0].clientY - s0.y
+          if (Math.abs(dx) < 50 || Math.abs(dy) > Math.abs(dx)) return
+          // RTL: the next place sits to the left, so dragging right brings it in
+          selectPlace((current + (dx > 0 ? 1 : -1) + list.length) % list.length)
+        }}>
         <div className="wx-top">
-          <button className="wx-place" onClick={() => setChoose(true)} aria-label={`מיקום: ${place.name}. לחץ לשינוי`}>
-            {place.mine && <IconPin2 size={18} />}<h1>{place.name}</h1>
+          <button className="wx-place" onClick={() => setChoose(true)} aria-label={`מיקום: ${place.name}. לחץ לניהול מיקומים`}>
+            {place.mine && <IconPin2 size={18} />}<h1>{place.name.split(',')[0]}</h1>
           </button>
           <button className="wx-refresh" onClick={refresh} aria-label="רענן תחזית" disabled={loading}>
             <IconReset size={18} className={loading ? 'spin' : undefined} />
           </button>
         </div>
         <span className="wx-sub">{data ? ago(data.fetchedAt) : loading ? 'טוען…' : ''}</span>
+        {list.length > 1 && <div className="wx-dots" aria-hidden="true">{list.map((_, i) => <span key={i} className={i === current ? 'on' : ''} />)}</div>}
         {cur && d && <>
           <div className="wx-now">
             <span className="wx-temp">{Math.round(cur.temp)}°</span>
@@ -120,12 +142,13 @@ export function WeatherScreen() {
       )}
       <p className="hint" style={{ textAlign: 'center' }}>נתוני תחזית: Open-Meteo</p>
 
-      {choose && <Sheet title="מיקום לתחזית" onClose={() => setChoose(false)} full><PlacePicker onDone={() => setChoose(false)} /></Sheet>}
+      {choose && <Sheet title="מיקומים" onClose={() => setChoose(false)} full><PlacePicker onDone={() => setChoose(false)} /></Sheet>}
     </>
   )
 }
 
 function PlacePicker({ onDone }: { onDone: () => void }) {
+  const { list, current } = usePlaces()
   const [q, setQ] = useState('')
   const [results, setResults] = useState<Place[]>([])
   const [busy, setBusy] = useState(false)
@@ -142,17 +165,34 @@ function PlacePicker({ onDone }: { onDone: () => void }) {
 
   async function mine() {
     setBusy(true); setMsg(null)
-    try { setPlace(await getMyLocation()); onDone() }
+    try { addPlace(await getMyLocation()); onDone() }
     catch (e) { setMsg((e as Error).message === 'denied' ? 'אין הרשאת מיקום. אפשר לאשר בהגדרות > פרטיות > שירותי מיקום, או לחפש עיר.' : 'לא הצלחתי למצוא את המיקום. אפשר לחפש עיר.') }
     finally { setBusy(false) }
   }
 
   return (
     <>
+      {list.length > 0 && (
+        <section className="section">
+          <h3 className="section-label">המיקומים שלי</h3>
+          <div className="card grouped">
+            {list.map((p, i) => (
+              <div key={`${p.lat},${p.lon}`} className="row" style={{ minHeight: 56, padding: '6px 8px 6px 16px' }}>
+                <button className="row-main" style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }} onClick={() => { selectPlace(i); onDone() }}>
+                  {p.mine && <IconPin2 size={18} style={{ color: 'var(--accent)' }} />}
+                  <span className="row-title" style={{ fontWeight: i === current ? 800 : 600 }}>{p.name}</span>
+                  {i === current && <span className="pill accent">מוצג</span>}
+                </button>
+                <button className="soft-round danger" aria-label={`הסר ${p.name}`} onClick={() => removePlace(i)}><IconClose size={18} /></button>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
       <div className="card" style={{ padding: 20, display: 'flex', flexDirection: 'column', gap: 12 }}>
-        <strong style={{ fontSize: 18 }}>מאיפה להציג תחזית?</strong>
+        <strong style={{ fontSize: 18 }}>{list.length ? 'הוסף מיקום' : 'מאיפה להציג תחזית?'}</strong>
         <button className="btn primary" onClick={mine} disabled={busy} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
-          <IconPin2 size={20} />{busy ? 'מאתר…' : 'השתמש במיקום שלי'}
+          <IconPin2 size={20} />{busy ? 'מאתר…' : list.some((x) => x.mine) ? 'עדכן את המיקום שלי' : 'השתמש במיקום שלי'}
         </button>
       </div>
       <div className="search"><IconSearch size={20} /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="או חפש עיר, למשל חיפה" aria-label="חיפוש עיר" /></div>
@@ -160,8 +200,9 @@ function PlacePicker({ onDone }: { onDone: () => void }) {
       {results.length > 0 && (
         <div className="card list">
           {results.map((r) => (
-            <button key={`${r.lat},${r.lon}`} className="row row-main" style={{ width: '100%', border: 'none', background: 'none', textAlign: 'start', fontSize: 17 }}
-              onClick={() => { setPlace(r); onDone() }}>{r.name}</button>
+            <button key={`${r.lat},${r.lon}`} className="row" style={{ width: '100%', border: 'none', borderBottom: '1px solid var(--line)', background: 'none', textAlign: 'start', fontSize: 17, color: 'var(--ink)' }}
+              onClick={() => { addPlace(r); onDone() }}>
+              <span style={{ flex: 1 }}>{r.name}</span>{list.some((x) => samePlace(x, r)) ? <span className="row-sub">שמור</span> : <IconPlus size={20} style={{ color: 'var(--accent)' }} />}</button>
           ))}
         </div>
       )}

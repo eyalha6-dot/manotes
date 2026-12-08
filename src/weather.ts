@@ -9,20 +9,44 @@ export interface Forecast {
   daily: { date: string; code: number; max: number; min: number; pop: number; sunrise: string; sunset: string }[]
 }
 
-const PLACE_KEY = 'manotes:weather-place'
-const CACHE_KEY = 'manotes:weather-cache'
-let place: Place | null = (() => { try { return JSON.parse(localStorage.getItem(PLACE_KEY) ?? 'null') } catch { return null } })()
+const PLACES_KEY = 'manotes:weather-places'
+const OLD_PLACE_KEY = 'manotes:weather-place'
+const CACHE_KEY = 'manotes:weather-cache2'
+
+interface PlacesState { list: Place[]; current: number }
+let places: PlacesState = (() => {
+  try {
+    const saved = JSON.parse(localStorage.getItem(PLACES_KEY) ?? 'null') as PlacesState | null
+    if (saved?.list) return saved
+    const old = JSON.parse(localStorage.getItem(OLD_PLACE_KEY) ?? 'null') as Place | null
+    return { list: old ? [old] : [], current: 0 }
+  } catch { return { list: [], current: 0 } }
+})()
 const subs = new Set<() => void>()
-export function usePlace() { return useSyncExternalStore((f) => { subs.add(f); return () => subs.delete(f) }, () => place) }
-export function setPlace(p: Place | null) {
-  place = p
-  if (p) localStorage.setItem(PLACE_KEY, JSON.stringify(p)); else localStorage.removeItem(PLACE_KEY)
+function setPlaces(next: PlacesState) {
+  places = { list: next.list, current: Math.max(0, Math.min(next.current, next.list.length - 1)) }
+  localStorage.setItem(PLACES_KEY, JSON.stringify(places))
   subs.forEach((f) => f())
 }
-
-export function cached(): (Forecast & { key: string }) | null {
-  try { return JSON.parse(localStorage.getItem(CACHE_KEY) ?? 'null') } catch { return null }
+export const usePlaces = () => useSyncExternalStore((f) => { subs.add(f); return () => subs.delete(f) }, () => places)
+export const samePlace = (a: Place, b: Place) => keyOf(a) === keyOf(b)
+/** Add (or jump to, if already saved) a place and show it. "My location" replaces the previous one. */
+export function addPlace(p: Place) {
+  const list = places.list.filter((x) => !(p.mine && x.mine))
+  const i = list.findIndex((x) => samePlace(x, p))
+  if (i >= 0) { setPlaces({ list, current: i }); return }
+  const next = p.mine ? [p, ...list] : [...list, p]
+  setPlaces({ list: next, current: p.mine ? 0 : next.length - 1 })
 }
+export function removePlace(i: number) {
+  const list = places.list.filter((_, j) => j !== i)
+  setPlaces({ list, current: places.current > i ? places.current - 1 : places.current })
+}
+export function selectPlace(i: number) { if (i >= 0 && i < places.list.length) setPlaces({ ...places, current: i }) }
+
+type Cache = Record<string, Forecast>
+function readCache(): Cache { try { return JSON.parse(localStorage.getItem(CACHE_KEY) ?? '{}') } catch { return {} } }
+export function cached(p: Place): Forecast | null { return readCache()[keyOf(p)] ?? null }
 const keyOf = (p: Place) => `${p.lat.toFixed(2)},${p.lon.toFixed(2)}`
 
 export async function fetchForecast(p: Place): Promise<Forecast> {
@@ -43,23 +67,27 @@ export async function fetchForecast(p: Place): Promise<Forecast> {
     hourly: j.hourly.time.map((t: string, i: number) => ({ time: t, temp: j.hourly.temperature_2m[i], code: j.hourly.weather_code[i], pop: j.hourly.precipitation_probability?.[i] ?? 0, isDay: !!j.hourly.is_day[i] })),
     daily: j.daily.time.map((d: string, i: number) => ({ date: d, code: j.daily.weather_code[i], max: j.daily.temperature_2m_max[i], min: j.daily.temperature_2m_min[i], pop: j.daily.precipitation_probability_max?.[i] ?? 0, sunrise: j.daily.sunrise[i], sunset: j.daily.sunset[i] }))
   }
-  localStorage.setItem(CACHE_KEY, JSON.stringify({ ...f, key: keyOf(p) }))
+  const store = readCache()
+  const keep = new Set(places.list.map(keyOf))
+  for (const k of Object.keys(store)) if (!keep.has(k)) delete store[k]
+  store[keyOf(p)] = f
+  localStorage.setItem(CACHE_KEY, JSON.stringify(store))
   return f
 }
 
 /** Forecast for the saved place; shows the cached one right away and refreshes if older than 20 minutes. */
 export function useForecast(p: Place | null) {
-  const [data, setData] = useState<Forecast | null>(() => { const c = cached(); return p && c && c.key === keyOf(p) ? c : null })
+  const [data, setData] = useState<Forecast | null>(() => (p ? cached(p) : null))
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
   const [nonce, setNonce] = useState(0)
   useEffect(() => {
     if (!p) return
-    const c = cached()
-    if (c && c.key === keyOf(p)) setData(c); else setData(null)
-    if (nonce === 0 && c && c.key === keyOf(p) && Date.now() - c.fetchedAt < 20 * 60_000) return
+    const c = cached(p)
+    setData(c); setError(null)
+    if (nonce === 0 && c && Date.now() - c.fetchedAt < 20 * 60_000) return
     let alive = true
-    setLoading(true); setError(null)
+    setLoading(true)
     fetchForecast(p).then((f) => { if (alive) setData(f) })
       .catch(() => { if (alive) setError(navigator.onLine ? 'לא הצלחתי לטעון תחזית. נסה שוב.' : 'אין חיבור לאינטרנט. מוצגת התחזית האחרונה ששמורה.') })
       .finally(() => { if (alive) setLoading(false) })

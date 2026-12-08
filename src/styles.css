@@ -418,3 +418,50 @@ textarea.input { height: auto; min-height: 220px; padding: 14px 16px; line-heigh
 .count-line { text-align: center; color: var(--muted); font-size: 14px; margin: 4px 0 0; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .timer-card { box-shadow: inset 0 0 0 1px rgba(255,255,255,.08); background: #17181D; } }
 :root[data-theme="dark"] .timer-card { box-shadow: inset 0 0 0 1px rgba(255,255,255,.08); background: #17181D; }
+.wx-places { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin: 0 -20px; padding: 4px 20px; }
+.wx-places::-webkit-scrollbar { display: none; }
+.wx-place-chip { flex-shrink: 0; height: 38px; padding: 0 14px; border-radius: 999px; border: none; background: var(--surface); color: var(--ink-2); font-size: 15px; font-weight: 600;
+  display: inline-flex; align-items: center; gap: 5px; box-shadow: var(--shadow-1); transition: transform .14s ease, background-color .2s ease, color .2s ease; }
+.wx-place-chip[aria-selected="true"] { background: var(--accent); color: #fff; box-shadow: 0 2px 8px rgba(51,71,209,.3); }
+.wx-place-chip.add { width: 38px; padding: 0; justify-content: center; color: var(--accent); }
+.wx-place-chip:active { transform: scale(.94); }
+.wx-places + .wx-hero { margin-top: 0; }
+.wx-hero { animation: rise .36s var(--spring) both; touch-action: pan-y; }
+.wx-dots { display: flex; gap: 6px; margin: 6px 0 2px; }
+.wx-dots span { width: 6px; height: 6px; border-radius: 3px; background: rgba(255,255,255,.4); transition: width .25s var(--spring), background-color .2s ease; }
+.wx-dots span.on { width: 18px; background: #fff; }
+
+/* ===== matte theme (Eyal 2026-12-08): matte white + matte black + matte blue; dark = the inverse ===== */
+:root {
+  --bg: #EDEDEA; --surface: #F9F9F7; --ink: #18181A; --ink-2: #44454B; --muted: #6A6B71;
+  --line: #E3E3DF; --line-2: #D9D9D4; --chip: #E2E2DE; --border: #CBCBC6; --check: #A7A8AD;
+  --accent: #3A4D9C; --accent-ink: #253370; --accent-soft: #E0E4F1;
+  --c-white: #F9F9F7; --c-green: #E2ECE6; --c-amber: #F3EBDD; --c-blue: #E0E4F1; --c-pink: #F1E3E8;
+  --bar: rgba(237,237,234,.9); --toast-bg: #18181A; --glass: rgba(249,249,247,.88); --glass-line: rgba(0,0,0,.07);
+  --shadow-1: 0 0 0 1px rgba(0,0,0,.045); --shadow-2: 0 0 0 1px rgba(0,0,0,.06), 0 6px 18px rgba(0,0,0,.06);
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #111113; --surface: #1B1B1E; --ink: #ECECE8; --ink-2: #C2C2BE; --muted: #8C8C90;
+  --line: #252528; --line-2: #2D2D31; --chip: #242428; --border: #38383D; --check: #5B5B61;
+  --accent: #6A7ED0; --accent-ink: #C3CCF0; --accent-soft: #232A46;
+  --c-white: #1B1B1E; --c-green: #182520; --c-amber: #2A2418; --c-blue: #1F2540; --c-pink: #2A1E24;
+  --bar: rgba(17,17,19,.9); --toast-bg: #2A2A2E; --glass: rgba(32,32,36,.88); --glass-line: rgba(255,255,255,.07);
+  --shadow-1: 0 0 0 1px rgba(255,255,255,.04); --shadow-2: 0 0 0 1px rgba(255,255,255,.06), 0 6px 18px rgba(0,0,0,.4);
+} }
+:root[data-theme="dark"] {
+  --bg: #111113; --surface: #1B1B1E; --ink: #ECECE8; --ink-2: #C2C2BE; --muted: #8C8C90;
+  --line: #252528; --line-2: #2D2D31; --chip: #242428; --border: #38383D; --check: #5B5B61;
+  --accent: #6A7ED0; --accent-ink: #C3CCF0; --accent-soft: #232A46;
+  --c-white: #1B1B1E; --c-green: #182520; --c-amber: #2A2418; --c-blue: #1F2540; --c-pink: #2A1E24;
+  --bar: rgba(17,17,19,.9); --toast-bg: #2A2A2E; --glass: rgba(32,32,36,.88); --glass-line: rgba(255,255,255,.07);
+  --shadow-1: 0 0 0 1px rgba(255,255,255,.04); --shadow-2: 0 0 0 1px rgba(255,255,255,.06), 0 6px 18px rgba(0,0,0,.4);
+}
+/* matte: no glossy glows on buttons and chips */
+.save-btn, .done-btn, .chip[aria-pressed="true"], .wx-place-chip[aria-selected="true"], .glass-group, .glass-btn.solo, .page-top > .glass-btn, .format-panel { box-shadow: var(--shadow-1); }
+.save-btn:disabled { box-shadow: none; }
+.timer-card { background: var(--toast-bg); }
+.round-btn { background: #A9B6EC; }
+.input:focus, .search:focus-within { box-shadow: 0 0 0 3px rgba(58,77,156,.16); }
+.backdrop { -webkit-backdrop-filter: none; backdrop-filter: none; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .wx-hero { background: #34437F; } }
+:root[data-theme="dark"] .wx-hero { background: #34437F; }
