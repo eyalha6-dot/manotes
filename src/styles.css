@@ -138,5 +138,5 @@ textarea.input { height: auto; min-height: 220px; padding: 14px 16px; line-heigh
 .toast::after { content: ''; position: absolute; inset: -2px; border-radius: 18px; border: 2px solid #FFFFFF; animation: toast-ring 1.2s ease-out; pointer-events: none; }
 @keyframes toast-ring { from { inset: -2px; opacity: 1; } to { inset: -12px; opacity: 0; } }
 .saved-dot { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: var(--muted); }
-.avatar-btn { width: 52px; height: 52px; border-radius: 18px; border: none; padding: 0; overflow: hidden; flex-shrink: 0; box-shadow: 0 0 0 2px #FFFFFF, 0 0 0 4px rgba(51,71,209,.35); position: relative; }
-.avatar-btn img { width: 100%; height: 100%; display: block; }
+.avatar-btn { width: 60px; height: 60px; border: none; padding: 0; background: none; flex-shrink: 0; position: relative; }
+.avatar-btn img { width: 100%; height: 100%; object-fit: contain; display: block; filter: drop-shadow(0 1px 1px rgba(22,24,29,.35)) drop-shadow(0 4px 10px rgba(22,24,29,.18)); }

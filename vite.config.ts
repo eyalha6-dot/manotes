@@ -20,7 +20,7 @@ export default defineConfig({
         dir: 'rtl',
         display: 'standalone',
         start_url: '.',
-        background_color: '#3347D1',
+        background_color: '#404044',
         theme_color: '#F4F3EF',
         icons: [
           { src: 'icon-192.png', sizes: '192x192', type: 'image/png' },
