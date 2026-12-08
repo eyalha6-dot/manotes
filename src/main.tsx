@@ -5,6 +5,9 @@ import { App } from './App'
 import { startSync } from './store'
 import { refreshPush } from './push'
 import './styles.css'
+import { initTheme } from './theme'
+
+initTheme()
 
 if ('serviceWorker' in navigator && import.meta.env.PROD) {
   // iOS home-screen apps rarely look for a new version on their own: check on open and

@@ -1,0 +1,137 @@
+// Forecast from Open-Meteo (free, no key). Place = device location or a chosen city.
+import { useEffect, useState, useSyncExternalStore } from 'react'
+
+export interface Place { name: string; lat: number; lon: number; mine?: boolean }
+export interface Forecast {
+  fetchedAt: number; tz: string
+  current: { temp: number; feels: number; humidity: number; wind: number; code: number; isDay: boolean }
+  hourly: { time: string; temp: number; code: number; pop: number; isDay: boolean }[]
+  daily: { date: string; code: number; max: number; min: number; pop: number; sunrise: string; sunset: string }[]
+}
+
+const PLACE_KEY = 'manotes:weather-place'
+const CACHE_KEY = 'manotes:weather-cache'
+let place: Place | null = (() => { try { return JSON.parse(localStorage.getItem(PLACE_KEY) ?? 'null') } catch { return null } })()
+const subs = new Set<() => void>()
+export function usePlace() { return useSyncExternalStore((f) => { subs.add(f); return () => subs.delete(f) }, () => place) }
+export function setPlace(p: Place | null) {
+  place = p
+  if (p) localStorage.setItem(PLACE_KEY, JSON.stringify(p)); else localStorage.removeItem(PLACE_KEY)
+  subs.forEach((f) => f())
+}
+
+export function cached(): (Forecast & { key: string }) | null {
+  try { return JSON.parse(localStorage.getItem(CACHE_KEY) ?? 'null') } catch { return null }
+}
+const keyOf = (p: Place) => `${p.lat.toFixed(2)},${p.lon.toFixed(2)}`
+
+export async function fetchForecast(p: Place): Promise<Forecast> {
+  const u = new URL('https://api.open-meteo.com/v1/forecast')
+  u.search = new URLSearchParams({
+    latitude: String(p.lat), longitude: String(p.lon), timezone: 'auto', forecast_days: '8', wind_speed_unit: 'kmh',
+    current: 'temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m,is_day',
+    hourly: 'temperature_2m,weather_code,precipitation_probability,is_day',
+    daily: 'weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset'
+  }).toString()
+  const r = await fetch(u)
+  if (!r.ok) throw new Error(`weather ${r.status}`)
+  const j = await r.json()
+  const c = j.current
+  const f: Forecast = {
+    fetchedAt: Date.now(), tz: j.timezone,
+    current: { temp: c.temperature_2m, feels: c.apparent_temperature, humidity: c.relative_humidity_2m, wind: c.wind_speed_10m, code: c.weather_code, isDay: !!c.is_day },
+    hourly: j.hourly.time.map((t: string, i: number) => ({ time: t, temp: j.hourly.temperature_2m[i], code: j.hourly.weather_code[i], pop: j.hourly.precipitation_probability?.[i] ?? 0, isDay: !!j.hourly.is_day[i] })),
+    daily: j.daily.time.map((d: string, i: number) => ({ date: d, code: j.daily.weather_code[i], max: j.daily.temperature_2m_max[i], min: j.daily.temperature_2m_min[i], pop: j.daily.precipitation_probability_max?.[i] ?? 0, sunrise: j.daily.sunrise[i], sunset: j.daily.sunset[i] }))
+  }
+  localStorage.setItem(CACHE_KEY, JSON.stringify({ ...f, key: keyOf(p) }))
+  return f
+}
+
+/** Forecast for the saved place; shows the cached one right away and refreshes if older than 20 minutes. */
+export function useForecast(p: Place | null) {
+  const [data, setData] = useState<Forecast | null>(() => { const c = cached(); return p && c && c.key === keyOf(p) ? c : null })
+  const [error, setError] = useState<string | null>(null)
+  const [loading, setLoading] = useState(false)
+  const [nonce, setNonce] = useState(0)
+  useEffect(() => {
+    if (!p) return
+    const c = cached()
+    if (c && c.key === keyOf(p)) setData(c); else setData(null)
+    if (nonce === 0 && c && c.key === keyOf(p) && Date.now() - c.fetchedAt < 20 * 60_000) return
+    let alive = true
+    setLoading(true); setError(null)
+    fetchForecast(p).then((f) => { if (alive) setData(f) })
+      .catch(() => { if (alive) setError(navigator.onLine ? 'לא הצלחתי לטעון תחזית. נסה שוב.' : 'אין חיבור לאינטרנט. מוצגת התחזית האחרונה ששמורה.') })
+      .finally(() => { if (alive) setLoading(false) })
+    return () => { alive = false }
+  }, [p?.lat, p?.lon, nonce]) // eslint-disable-line react-hooks/exhaustive-deps
+  return { data, error, loading, refresh: () => setNonce((n) => n + 1) }
+}
+
+export async function searchCities(q: string): Promise<Place[]> {
+  const u = new URL('https://geocoding-api.open-meteo.com/v1/search')
+  u.search = new URLSearchParams({ name: q, count: '8', language: 'he', format: 'json' }).toString()
+  const r = await fetch(u)
+  if (!r.ok) throw new Error('geo')
+  const j = await r.json()
+  return (j.results ?? []).map((x: { name: string; admin1?: string; country?: string; latitude: number; longitude: number }) => ({
+    name: [x.name, x.admin1 && x.admin1 !== x.name ? x.admin1 : null, x.country].filter(Boolean).join(', '),
+    lat: x.latitude, lon: x.longitude
+  }))
+}
+
+async function placeName(lat: number, lon: number): Promise<string> {
+  try {
+    const u = new URL('https://api.bigdatacloud.net/data/reverse-geocode-client')
+    u.search = new URLSearchParams({ latitude: String(lat), longitude: String(lon), localityLanguage: 'he' }).toString()
+    const j = await (await fetch(u)).json()
+    return j.city || j.locality || j.principalSubdivision || 'המיקום שלי'
+  } catch { return 'המיקום שלי' }
+}
+
+export function getMyLocation(): Promise<Place> {
+  return new Promise((resolve, reject) => {
+    if (!navigator.geolocation) return reject(new Error('unsupported'))
+    navigator.geolocation.getCurrentPosition(async (pos) => {
+      const lat = +pos.coords.latitude.toFixed(3), lon = +pos.coords.longitude.toFixed(3)
+      resolve({ name: await placeName(lat, lon), lat, lon, mine: true })
+    }, (e) => reject(new Error(e.code === 1 ? 'denied' : 'failed')), { enableHighAccuracy: false, timeout: 15_000, maximumAge: 30 * 60_000 })
+  })
+}
+
+// WMO weather codes → Hebrew label + icon kind
+export type Kind = 'sun' | 'partly' | 'cloud' | 'fog' | 'drizzle' | 'rain' | 'snow' | 'storm'
+export function describe(code: number): { label: string; kind: Kind } {
+  if (code === 0) return { label: 'בהיר', kind: 'sun' }
+  if (code === 1) return { label: 'בהיר ברובו', kind: 'sun' }
+  if (code === 2) return { label: 'מעונן חלקית', kind: 'partly' }
+  if (code === 3) return { label: 'מעונן', kind: 'cloud' }
+  if (code === 45 || code === 48) return { label: 'ערפל', kind: 'fog' }
+  if (code >= 51 && code <= 57) return { label: 'טפטוף', kind: 'drizzle' }
+  if ((code >= 61 && code <= 67) || (code >= 80 && code <= 82)) return { label: code >= 80 ? 'ממטרים' : code >= 65 ? 'גשם חזק' : 'גשם', kind: 'rain' }
+  if ((code >= 71 && code <= 77) || code === 85 || code === 86) return { label: 'שלג', kind: 'snow' }
+  if (code >= 95) return { label: 'סופת רעמים', kind: 'storm' }
+  return { label: '—', kind: 'cloud' }
+}
+
+/** One-line advice like the mockup: "גשם צפוי אחרי חצות. כדאי מטריה מחר בבוקר." */
+export function advice(f: Forecast, now = new Date()): string | null {
+  const nowKey = localHourKey(now, f.tz)
+  const next = f.hourly.filter((h) => h.time >= nowKey).slice(0, 18)
+  const rainy = next.find((h) => h.pop >= 50 || ['rain', 'storm', 'drizzle'].includes(describe(h.code).kind) && h.pop >= 30)
+  if (rainy) {
+    const hour = Number(rainy.time.slice(11, 13))
+    const today = rainy.time.slice(0, 10) === nowKey.slice(0, 10)
+    const when = rainy.time === next[0]?.time ? 'עכשיו' : `${today ? 'היום' : 'מחר'} בסביבות ${String(hour).padStart(2, '0')}:00`
+    return `גשם צפוי ${when} (${rainy.pop}%). כדאי מטריה.`
+  }
+  const t = f.daily[1]
+  if (t && f.daily[0] && t.max - f.daily[0].max >= 5) return `מחר יהיה חם יותר, עד ${Math.round(t.max)}°.`
+  if (t && f.daily[0] && f.daily[0].max - t.max >= 5) return `מחר יהיה קר יותר, עד ${Math.round(t.max)}°. כדאי משהו חם.`
+  return null
+}
+
+export function localHourKey(d: Date, tz: string): string {
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', hourCycle: 'h23' }).formatToParts(d).map((x) => [x.type, x.value]))
+  return `${p.year}-${p.month}-${p.day}T${p.hour}:00`
+}

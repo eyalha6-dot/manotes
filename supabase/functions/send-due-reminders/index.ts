@@ -98,7 +98,7 @@ Deno.serve(async (req) => {
 
   const { data: reminders, error } = await db
     .from('reminders')
-    .select('id,user_id,title,due_at,repeat,alerts,notified')
+    .select('id,user_id,title,due_at,repeat,alerts,notified,kind')
     .eq('done', false).eq('deleted', false)
     .lte('due_at', horizon.toISOString())
   if (error) return new Response(error.message, { status: 500 })
@@ -120,7 +120,10 @@ Deno.serve(async (req) => {
       if (notified.has(offset)) continue
       const fire = fireTime(due, offset)
       if (fire > now.getTime() || fire < now.getTime() - GRACE_MS) continue
-      const payload = JSON.stringify({ title: r.title, body: alertBody(offset, due), tag: `${r.id}:${offset}`, url: './#reminders' })
+      const isTimer = (r as { kind?: string }).kind === 'timer'
+      const payload = JSON.stringify(isTimer
+        ? { title: `⏱ ${r.title}`, body: 'הטיימר הסתיים', tag: `${r.id}:${offset}`, url: './#clock' }
+        : { title: r.title, body: alertBody(offset, due), tag: `${r.id}:${offset}`, url: './#reminders' })
       for (const s of await subsFor(r.user_id)) {
         try {
           await webpush.sendNotification(s.subscription, payload, { TTL: 3600, urgency: 'high' })

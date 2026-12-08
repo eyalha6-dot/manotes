@@ -22,7 +22,7 @@ export function RemindersScreen({ onNew, onOpen }: { onNew: () => void; onOpen: 
   const all = useStore((s) => s.reminders)
   const [filter, setFilter] = useState<Filter>('upcoming')
   const now = new Date()
-  const live = all.filter((r) => !r.deleted)
+  const live = all.filter((r) => !r.deleted && r.kind !== 'timer')
   const byDue = (a: Reminder, b: Reminder) => a.due_at.localeCompare(b.due_at)
 
   let body

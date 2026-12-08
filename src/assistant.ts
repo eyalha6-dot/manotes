@@ -12,7 +12,7 @@ export type Applied = { label: string; detail: string; undo: () => void; open: {
 
 function context() {
   const s = getState()
-  const reminders = s.reminders.filter((r) => !r.deleted && !r.done).sort((a, b) => a.due_at.localeCompare(b.due_at)).slice(0, 40)
+  const reminders = s.reminders.filter((r) => !r.deleted && !r.done && r.kind !== 'timer').sort((a, b) => a.due_at.localeCompare(b.due_at)).slice(0, 40)
     .map((r) => ({ title: r.title, when: `${fmtFullDate(new Date(r.due_at))} ${fmtTime(new Date(r.due_at))}` }))
   const lists = s.notes.filter((n) => !n.deleted && n.kind === 'list')
     .map((n) => ({ title: n.title || 'רשימה', open: n.items.filter((i) => !i.done).map((i) => i.text) }))

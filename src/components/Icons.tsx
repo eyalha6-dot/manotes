@@ -23,3 +23,15 @@ export const IconPin = ({ filled, ...p }: P & { filled?: boolean }) => <svg {...
 export const IconSparkle = (p: P) => <svg {...base(p)}><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z" /><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z" /></svg>
 export const IconMic = (p: P) => <svg {...base(p)}><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0 0 14 0M12 18v3" /></svg>
 export const IconSend = (p: P) => <svg {...base(p)}><path d="M20 12H5M11 6l-6 6 6 6" /></svg>
+export const IconPlay = ({ size = 24, ...p }: P) => <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" {...p}><path d="M7 5v14l11-7z" /></svg>
+export const IconPause = ({ size = 24, ...p }: P) => <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" {...p}><rect x="6" y="5" width="4" height="14" rx="1" /><rect x="14" y="5" width="4" height="14" rx="1" /></svg>
+export const IconReset = (p: P) => <svg {...base(p)}><path d="M4 12a8 8 0 1 0 2.3-5.6" /><path d="M4 4v5h5" /></svg>
+export const IconFlag = (p: P) => <svg {...base(p)}><path d="M5 21V4M5 4h11l-2 4 2 4H5" /></svg>
+export const IconPin2 = (p: P) => <svg {...base(p)}><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z" /><circle cx="12" cy="9.5" r="2.5" /></svg>
+export const IconGlobe = (p: P) => <svg {...base(p)}><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18" /></svg>
+export const IconBack = (p: P) => <svg {...base({ strokeWidth: 2.4, ...p })}><path d="M9 5l7 7-7 7" /></svg>
+export const IconText = (p: P) => <svg {...base(p)}><path d="M4 19l5-14 5 14M5.8 14h6.4" /><path d="M15 19v-6a3 3 0 0 1 6 0v6M15 16h6" /></svg>
+export const IconPalette = (p: P) => <svg {...base(p)}><path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.6-.8 1.6-1.6 0-1.2-1-1.6-1-2.6 0-.9.7-1.6 1.6-1.6H16a5 5 0 0 0 5-5C21 6.4 17 3 12 3z" /><circle cx="7.5" cy="11" r="1.2" /><circle cx="10" cy="7" r="1.2" /><circle cx="15" cy="7.5" r="1.2" /></svg>
+export const IconBullets = (p: P) => <svg {...base(p)}><path d="M10 6h10M10 12h10M10 18h10" /><circle cx="5" cy="6" r="1.3" /><circle cx="5" cy="12" r="1.3" /><circle cx="5" cy="18" r="1.3" /></svg>
+export const IconNumbers = (p: P) => <svg {...base(p)}><path d="M10 6h10M10 12h10M10 18h10" /><path d="M4 5l1.5-1V9M3.6 13.2c.3-.8 2.4-.9 2.4.4 0 1-2.4 1.7-2.4 2.9H6" /></svg>
+export const IconDone = (p: P) => <svg {...base({ strokeWidth: 2.6, ...p })}><path d="M5 12.5l4.5 4.5L19 7" /></svg>

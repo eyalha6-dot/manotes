@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { Reminder, Repeat } from '../types'
-import { Sheet } from '../components/Sheet'
+import { Sheet, useSheetDismiss } from '../components/Sheet'
 import { IconTrash } from '../components/Icons'
 import { toast } from '../components/Toast'
 import { deleteReminder, getState, saveReminder } from '../store'
@@ -21,6 +21,7 @@ export function ReminderEditor({ reminder, onClose }: { reminder: Reminder; onCl
   const [time, setTime] = useState(toTimeInput(due))
   const [repeat, setRepeat] = useState<Repeat>(reminder.repeat)
   const [alerts, setAlerts] = useState<number[]>(reminder.alerts)
+  const { leaving, dismiss } = useSheetDismiss(onClose)
 
   const today = new Date()
   const quickDays = [
@@ -39,18 +40,18 @@ export function ReminderEditor({ reminder, onClose }: { reminder: Reminder; onCl
     const changedTiming = dueAt !== reminder.due_at || JSON.stringify(alerts) !== JSON.stringify(reminder.alerts)
     saveReminder({ ...reminder, title: title.trim(), due_at: dueAt, repeat, alerts: alerts.length ? alerts : [0], notified: changedTiming ? [] : reminder.notified, done: changedTiming ? false : reminder.done })
     toast(isNew ? 'התזכורת נוצרה' : 'התזכורת עודכנה')
-    onClose()
+    dismiss()
   }
 
   function remove() {
     deleteReminder(reminder.id)
     toast('התזכורת נמחקה', () => saveReminder({ ...reminder, deleted: false }))
-    onClose()
+    dismiss()
   }
 
   return (
-    <Sheet title={isNew ? 'תזכורת חדשה' : 'עריכת תזכורת'} onClose={onClose}
-      actions={<button className="btn primary" style={{ height: 40, padding: '0 16px' }} onClick={save} disabled={!title.trim()}>שמור</button>}>
+    <Sheet title={isNew ? 'תזכורת חדשה' : 'עריכת תזכורת'} onClose={dismiss} leaving={leaving} cancelLabel="ביטול"
+      actions={<button className="save-btn" onClick={save} disabled={!title.trim()}>שמור</button>}>
       <label className="field">
         <span>מה להזכיר?</span>
         <input className="input big" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="למשל: תור לספר" autoFocus={isNew}
@@ -64,8 +65,8 @@ export function ReminderEditor({ reminder, onClose }: { reminder: Reminder; onCl
           ))}
         </div>
         <div className="two">
-          <label className="field"><span className="sr-only">תאריך</span><input className="input" type="date" value={date} onChange={(e) => setDate(e.target.value)} /></label>
-          <label className="field"><span className="sr-only">שעה</span><input className="input" type="time" value={time} onChange={(e) => setTime(e.target.value)} /></label>
+          <label className="field"><span className="sr-only">תאריך</span><input className="input dt" type="date" value={date} onChange={(e) => e.target.value && setDate(e.target.value)} /></label>
+          <label className="field"><span className="sr-only">שעה</span><input className="input dt" type="time" value={time} onChange={(e) => e.target.value && setTime(e.target.value)} /></label>
         </div>
       </div>
       <div className="field">

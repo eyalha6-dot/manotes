@@ -1,3 +1,4 @@
+import { setTheme, useTheme, type Theme } from '../theme'
 import { useEffect, useState } from 'react'
 import { Sheet } from '../components/Sheet'
 import { toast } from '../components/Toast'
@@ -14,6 +15,7 @@ const syncText: Record<SyncStatus, string> = {
 }
 
 export function SettingsSheet({ onClose }: { onClose: () => void }) {
+  const theme = useTheme()
   const sync = useStore((s) => s.sync)
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -56,6 +58,14 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
 
   return (
     <Sheet title="הגדרות" onClose={onClose}>
+      <section className="section">
+        <h3 className="section-label">מראה</h3>
+        <div className="segmented" role="group" aria-label="מראה">
+          {([['system', 'אוטומטי'], ['light', 'בהיר'], ['dark', 'כהה']] as [Theme, string][]).map(([t, l]) => (
+            <button key={t} aria-pressed={theme === t} onClick={() => setTheme(t)}>{l}</button>
+          ))}
+        </div>
+      </section>
       <section className="section">
         <h3 className="section-label">סנכרון</h3>
         <div className="card" style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>

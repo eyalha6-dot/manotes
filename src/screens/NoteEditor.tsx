@@ -1,7 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { ListItem, Note, NoteColor } from '../types'
-import { Sheet } from '../components/Sheet'
-import { IconCheck, IconClose, IconPin, IconTrash } from '../components/Icons'
+import { useSheetDismiss } from '../components/Sheet'
+import { Page } from '../components/Page'
+import { htmlEmpty, sanitize, toHtml } from '../richtext'
+import { IconBack, IconBullets, IconCheck, IconClose, IconNumbers, IconPalette, IconPin, IconPlus, IconText, IconTrash } from '../components/Icons'
 import { toast } from '../components/Toast'
 import { deleteNote, getState, saveNote, useJustSaved } from '../store'
 import { nowIso, uid, savedClass } from '../util'
@@ -15,23 +17,73 @@ export function newNote(kind: Note['kind']): Note {
   return { id: uid(), kind, title: '', body: '', items: [], color: 'white', pinned: false, deleted: false, created_at: nowIso(), updated_at: nowIso() }
 }
 
+type Panel = null | 'format' | 'color'
+
+const FORMATS: { label: string; cmd: string; arg?: string; cls?: string }[] = [
+  { label: 'כותרת', cmd: 'formatBlock', arg: 'h2', cls: 'f-title' },
+  { label: 'כותרת משנה', cmd: 'formatBlock', arg: 'h3', cls: 'f-sub' },
+  { label: 'טקסט', cmd: 'formatBlock', arg: 'div', cls: 'f-body' }
+]
+const STYLES: { label: string; cmd: string; aria: string; style?: React.CSSProperties }[] = [
+  { label: 'B', cmd: 'bold', aria: 'מודגש', style: { fontWeight: 800 } },
+  { label: 'I', cmd: 'italic', aria: 'נטוי', style: { fontStyle: 'italic', fontFamily: 'Georgia, serif' } },
+  { label: 'U', cmd: 'underline', aria: 'קו תחתון', style: { textDecoration: 'underline' } },
+  { label: 'S', cmd: 'strikeThrough', aria: 'קו חוצה', style: { textDecoration: 'line-through' } }
+]
+
 export function NoteEditor({ note: initial, onClose }: { note: Note; onClose: () => void }) {
   const [isNew] = useState(() => !getState().notes.some((n) => n.id === initial.id))
   const [note, setNote] = useState<Note>(initial)
   const [newItem, setNewItem] = useState('')
+  const [panel, setPanel] = useState<Panel>(null)
+  const [active, setActive] = useState<Record<string, boolean>>({})
   const savedAt = useJustSaved(initial.id)
-  const empty = !note.title.trim() && !note.body.trim() && note.items.length === 0
+  const { leaving, dismiss } = useSheetDismiss(onClose)
+  const bodyRef = useRef<HTMLDivElement>(null)
+  const isList = note.kind === 'list'
+  const empty = !note.title.trim() && (isList ? note.items.length === 0 : htmlEmpty(note.body)) && !newItem.trim()
 
-  // autosave (debounced) so nothing is lost
+  // Fill the editor once; after that the DOM is the source of truth (keeps the caret steady).
+  useEffect(() => { if (bodyRef.current) bodyRef.current.innerHTML = toHtml(initial.body) }, []) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Autosave (debounced) so nothing is lost even if the app is closed mid-typing.
   useEffect(() => {
     if (empty) return
-    const t = setTimeout(() => saveNote(note), 500)
+    const t = setTimeout(() => saveNote(note), 600)
     return () => clearTimeout(t)
   }, [note, empty])
 
-  function close() {
-    if (!empty) saveNote(note)
-    onClose()
+  // Which styles apply at the caret (to light up the toolbar buttons).
+  useEffect(() => {
+    const onSel = () => {
+      if (!bodyRef.current?.contains(document.getSelection()?.anchorNode ?? null)) return
+      const block = String(document.queryCommandValue('formatBlock') || '').toLowerCase()
+      setActive({ bold: document.queryCommandState('bold'), italic: document.queryCommandState('italic'), underline: document.queryCommandState('underline'),
+        strikeThrough: document.queryCommandState('strikeThrough'), insertUnorderedList: document.queryCommandState('insertUnorderedList'),
+        insertOrderedList: document.queryCommandState('insertOrderedList'), h2: block === 'h2', h3: block === 'h3', div: block !== 'h2' && block !== 'h3' })
+    }
+    document.addEventListener('selectionchange', onSel)
+    return () => document.removeEventListener('selectionchange', onSel)
+  }, [])
+
+  const current = (): Note => {
+    const t = newItem.trim()
+    const body = !isList && bodyRef.current ? sanitize(bodyRef.current.innerHTML) : note.body
+    return { ...note, body: htmlEmpty(body) ? '' : body, items: t ? [...note.items, { id: uid(), text: t, done: false }] : note.items }
+  }
+  function done() {
+    if (!empty) { saveNote(current()); toast(isList ? 'הרשימה נשמרה' : 'הפתק נשמר') }
+    dismiss()
+  }
+  /** Back / edge swipe: keep what was written (never lose text). */
+  function back() {
+    if (!empty) saveNote(current())
+    dismiss()
+  }
+  /** Discard a brand-new note. */
+  function discard() {
+    if (getState().notes.some((n) => n.id === note.id)) deleteNote(note.id)
+    dismiss()
   }
   const patch = (p: Partial<Note>) => setNote((n) => ({ ...n, ...p }))
   const patchItem = (id: string, p: Partial<ListItem>) => patch({ items: note.items.map((i) => (i.id === id ? { ...i, ...p } : i)) })
@@ -42,78 +94,123 @@ export function NoteEditor({ note: initial, onClose }: { note: Note; onClose: ()
     patch({ items: [...note.items, { id: uid(), text, done: false }] })
     setNewItem('')
   }
-
   function remove() {
-    if (!isNew || !empty) {
-      deleteNote(note.id)
-      toast(note.kind === 'list' ? 'הרשימה נמחקה' : 'הפתק נמחק', () => saveNote({ ...note, deleted: false }))
-    }
-    onClose()
+    deleteNote(note.id)
+    toast(isList ? 'הרשימה נמחקה' : 'הפתק נמחק', () => saveNote({ ...current(), deleted: false }))
+    dismiss()
   }
+  function exec(cmd: string, arg?: string) {
+    const el = bodyRef.current
+    if (!el) return
+    if (!el.contains(document.getSelection()?.anchorNode ?? null)) {
+      el.focus()
+      const r = document.createRange(); r.selectNodeContents(el); r.collapse(false)
+      const sel = document.getSelection(); sel?.removeAllRanges(); sel?.addRange(r)
+    }
+    document.execCommand(cmd, false, arg ? `<${arg}>` : undefined)
+    patch({ body: el.innerHTML })
+    document.dispatchEvent(new Event('selectionchange'))
+  }
+  // Keep the caret in the text while tapping toolbar buttons (so iOS keeps the keyboard open).
+  const keepFocus = (e: React.PointerEvent | React.MouseEvent) => e.preventDefault()
 
   const open = note.items.filter((i) => !i.done)
-  const done = note.items.filter((i) => i.done)
+  const doneItems = note.items.filter((i) => i.done)
+  const edited = new Date(note.updated_at)
 
   return (
-    <Sheet full title={note.kind === 'list' ? (isNew ? 'רשימה חדשה' : 'רשימה') : (isNew ? 'פתק חדש' : 'פתק')} onClose={close}
-      actions={<button className="icon-btn ghost" aria-label={note.pinned ? 'בטל הצמדה' : 'הצמד למעלה'} aria-pressed={note.pinned} onClick={() => patch({ pinned: !note.pinned })} style={{ color: note.pinned ? 'var(--accent)' : undefined }}><IconPin filled={note.pinned} /></button>}>
-      <label className="field">
-        <span className="sr-only">כותרת</span>
-        <input className={`input big${savedClass(savedAt)}`} value={note.title} onChange={(e) => patch({ title: e.target.value })} placeholder="כותרת" autoFocus={isNew} />
-      </label>
-
-      {note.kind === 'note' ? (
-        <label className="field">
-          <span className="sr-only">תוכן</span>
-          <textarea className="input" value={note.body} onChange={(e) => patch({ body: e.target.value })} placeholder="כתוב כאן…" style={{ background: `var(--c-${note.color})` }} />
+    <Page label={isList ? 'רשימה' : 'פתק'} onBack={back} leaving={leaving}
+      top={<>
+        <button className="glass-btn" aria-label="חזרה" onClick={back}><IconBack size={22} /></button>
+        <div className="glass-group">
+          {isNew && <button className="glass-btn" aria-label="מחק טיוטה" onClick={discard}><IconTrash size={20} /></button>}
+          <button className="done-btn" onClick={done}>שמור</button>
+        </div>
+      </>}
+      toolbar={<>
+        {panel === 'format' && !isList && (
+          <div className="format-panel" onPointerDown={keepFocus} onMouseDown={keepFocus}>
+            <div className="format-row">
+              {FORMATS.map((f) => <button key={f.label} className={`fmt ${f.cls}`} aria-pressed={!!active[f.arg!]} onClick={() => exec(f.cmd, f.arg)}>{f.label}</button>)}
+            </div>
+            <div className="format-row">
+              <div className="fmt-group">
+                {STYLES.map((f) => <button key={f.cmd} className="fmt sq" aria-label={f.aria} aria-pressed={!!active[f.cmd]} style={f.style} onClick={() => exec(f.cmd)}>{f.label}</button>)}
+              </div>
+              <div className="fmt-group">
+                <button className="fmt sq" aria-label="רשימת תבליטים" aria-pressed={!!active.insertUnorderedList} onClick={() => exec('insertUnorderedList')}><IconBullets size={20} /></button>
+                <button className="fmt sq" aria-label="רשימה ממוספרת" aria-pressed={!!active.insertOrderedList} onClick={() => exec('insertOrderedList')}><IconNumbers size={20} /></button>
+              </div>
+            </div>
+          </div>
+        )}
+        {panel === 'color' && (
+          <div className="format-panel">
+            <div className="swatches" role="group" aria-label="צבע">
+              {COLORS.map((c) => (
+                <button key={c.id} className="swatch" aria-label={c.label} aria-pressed={note.color === c.id} style={{ background: `var(--c-${c.id})` }} onClick={() => patch({ color: c.id })}>
+                  {note.color === c.id && <IconCheck size={14} />}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+        <div className="toolbar-row">
+          <div className="glass-group">
+            {!isList && <button className="glass-btn" aria-label="עיצוב טקסט" aria-expanded={panel === 'format'} onPointerDown={keepFocus} onMouseDown={keepFocus}
+              onClick={() => setPanel((p) => (p === 'format' ? null : 'format'))}><IconText size={22} /></button>}
+            <button className="glass-btn" aria-label="צבע" aria-expanded={panel === 'color'} onClick={() => setPanel((p) => (p === 'color' ? null : 'color'))}><IconPalette size={22} /></button>
+            <button className={`glass-btn${note.pinned ? ' on' : ''}`} aria-label={note.pinned ? 'בטל הצמדה' : 'הצמד למעלה'} aria-pressed={note.pinned} onClick={() => patch({ pinned: !note.pinned })}><IconPin size={21} filled={note.pinned} /></button>
+          </div>
+          {!isNew && <button className="glass-btn solo danger" aria-label="מחק" onClick={remove}><IconTrash size={21} /></button>}
+        </div>
+      </>}>
+      <div className={`doc${savedClass(savedAt)}`} data-color={note.color}>
+        <div className="doc-meta">{isNew ? 'חדש' : `נערך ${new Intl.DateTimeFormat('he-IL', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }).format(edited)}`}</div>
+        <label><span className="sr-only">כותרת</span>
+          <textarea rows={1} className="doc-title" value={note.title} placeholder={isList ? 'שם הרשימה' : 'כותרת'} autoFocus={isNew} enterKeyHint="next"
+            onChange={(e) => { patch({ title: e.target.value.replace(/\n/g, ' ') }); e.target.style.height = 'auto'; e.target.style.height = `${e.target.scrollHeight}px` }}
+            ref={(el) => { if (el) { el.style.height = 'auto'; el.style.height = `${el.scrollHeight}px` } }}
+            onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); (bodyRef.current ?? (e.currentTarget.closest('.doc')?.querySelector('.list-edit-row input') as HTMLElement | null))?.focus() } }} />
         </label>
-      ) : (
-        <>
-          <div className="card list">
+
+        {!isList ? (
+          <div ref={bodyRef} className="doc-body" contentEditable suppressContentEditableWarning role="textbox" aria-multiline="true" aria-label="תוכן"
+            data-placeholder="כתוב כאן…" dir="auto" onInput={(e) => patch({ body: (e.target as HTMLDivElement).innerHTML })}
+            onFocus={() => setPanel((p) => (p === 'color' ? null : p))} />
+        ) : (
+          <div className="list doc-list">
             {open.map((i) => (
-              <div key={i.id} className="list-edit-row">
+              <div key={i.id} className="list-edit-row item-in">
                 <button className="circle-check" aria-label={`סמן: ${i.text}`} onClick={() => patchItem(i.id, { done: true })} />
                 <label style={{ flex: 1, display: 'flex' }}><span className="sr-only">פריט</span>
-                  <input type="text" value={i.text}
-                    onChange={(e) => patchItem(i.id, { text: e.target.value })} /></label>
-                <button className="icon-btn ghost" aria-label={`מחק: ${i.text}`} onClick={() => patch({ items: note.items.filter((x) => x.id !== i.id) })}><IconClose size={20} /></button>
+                  <input type="text" value={i.text} onChange={(e) => patchItem(i.id, { text: e.target.value })} /></label>
+                <button className="icon-btn ghost small" aria-label={`מחק: ${i.text}`} onClick={() => patch({ items: note.items.filter((x) => x.id !== i.id) })}><IconClose size={18} /></button>
               </div>
             ))}
             <div className="list-edit-row">
-              <span className="circle-check" aria-hidden="true" style={{ borderStyle: 'dashed' }} />
+              <span className="circle-check add" aria-hidden="true"><IconPlus size={14} /></span>
               <label style={{ flex: 1, display: 'flex' }}><span className="sr-only">פריט חדש</span>
                 <input type="text" value={newItem} placeholder="הוסף פריט…" enterKeyHint="enter"
                   onChange={(e) => setNewItem(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addItem() } }} onBlur={addItem} /></label>
             </div>
-          </div>
-          {done.length > 0 && (
-            <section className="section">
-              <div className="section-head">
-                <h3 className="section-label">סומנו ({done.length})</h3>
-                <button className="link" onClick={() => patch({ items: open })}>נקה מסומנים</button>
-              </div>
-              <div className="card list">
-                {done.map((i) => (
-                  <div key={i.id} className="list-edit-row done">
+            {doneItems.length > 0 && (
+              <>
+                <div className="done-head">
+                  <span>סומנו ({doneItems.length})</span>
+                  <button className="link" onClick={() => patch({ items: open })}>נקה מסומנים</button>
+                </div>
+                {doneItems.map((i) => (
+                  <div key={i.id} className="list-edit-row done item-in">
                     <button className="circle-check on" aria-label={`בטל סימון: ${i.text}`} onClick={() => patchItem(i.id, { done: false })}><IconCheck size={16} /></button>
                     <label style={{ flex: 1, display: 'flex' }}><span className="sr-only">פריט</span><input type="text" value={i.text} onChange={(e) => patchItem(i.id, { text: e.target.value })} /></label>
                   </div>
                 ))}
-              </div>
-            </section>
-          )}
-        </>
-      )}
-
-      <div className="field">
-        <span>צבע</span>
-        <div className="swatches" role="group" aria-label="צבע">
-          {COLORS.map((c) => (
-            <button key={c.id} className="swatch" aria-label={c.label} aria-pressed={note.color === c.id} style={{ background: `var(--c-${c.id})` }} onClick={() => patch({ color: c.id })} />
-          ))}
-        </div>
+              </>
+            )}
+          </div>
+        )}
       </div>
-      <button className="btn danger" onClick={remove} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}><IconTrash size={20} />מחק</button>
-    </Sheet>
+    </Page>
   )
 }

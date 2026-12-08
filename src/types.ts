@@ -20,6 +20,8 @@ export interface Note {
 /** alerts: minutes before due_at; -1 = the evening before at 20:00 */
 export interface Reminder {
   id: string
+  /** 'timer' rows are running clock timers: hidden from reminder lists, used so push can ring them. */
+  kind?: 'reminder' | 'timer'
   title: string
   due_at: string
   repeat: Repeat

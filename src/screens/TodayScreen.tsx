@@ -4,6 +4,9 @@ import { saveNote, useJustSaved, useStore } from '../store'
 import { fmtFullDate, greeting, savedClass } from '../util'
 import { ReminderRow } from './ReminderRow'
 
+// The AI assistant is on hold until Eyal adds an Anthropic API key (see README).
+const ASSISTANT_ENABLED = false
+
 export function TodayScreen({ onNewReminder, onNewNote, onOpenReminder, onOpenNote, onSettings, onAssistant, goto }: {
   onNewReminder: () => void; onNewNote: (k: Note['kind']) => void
   onOpenReminder: (r: Reminder) => void; onOpenNote: (n: Note) => void
@@ -14,7 +17,7 @@ export function TodayScreen({ onNewReminder, onNewNote, onOpenReminder, onOpenNo
   const sync = useStore((s) => s.sync)
   const now = new Date()
 
-  const upcoming = reminders.filter((r) => !r.deleted && !r.done).sort((a, b) => a.due_at.localeCompare(b.due_at)).slice(0, 3)
+  const upcoming = reminders.filter((r) => !r.deleted && !r.done && r.kind !== 'timer').sort((a, b) => a.due_at.localeCompare(b.due_at)).slice(0, 3)
   const lists = notes.filter((n) => !n.deleted && n.kind === 'list')
   const list = lists.sort((a, b) => Number(b.pinned) - Number(a.pinned) || b.updated_at.localeCompare(a.updated_at))[0]
   const listSaved = useJustSaved(list?.id ?? '')
@@ -33,9 +36,9 @@ export function TodayScreen({ onNewReminder, onNewNote, onOpenReminder, onOpenNo
         </button>
       </header>
 
-      <button className="ask-bar" onClick={onAssistant}>
+      {ASSISTANT_ENABLED && <button className="ask-bar" onClick={onAssistant}>
         <IconSparkle size={22} /><span style={{ flex: 1 }}>ספר לי מה לזכור…</span><IconMic size={20} />
-      </button>
+      </button>}
 
       <div className="quick">
         <button onClick={onNewReminder}><IconBell />תזכורת</button>

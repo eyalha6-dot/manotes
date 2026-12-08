@@ -2,7 +2,6 @@ import { useCallback, useEffect, useState } from 'react'
 import type { Note, Reminder } from './types'
 import { TabBar, type Tab } from './components/TabBar'
 import { ToastHost, toast } from './components/Toast'
-import { IconClock, IconWeather } from './components/Icons'
 import { TodayScreen } from './screens/TodayScreen'
 import { RemindersScreen } from './screens/RemindersScreen'
 import { NotesScreen } from './screens/NotesScreen'
@@ -11,9 +10,11 @@ import { NoteEditor, newNote } from './screens/NoteEditor'
 import { SettingsSheet } from './screens/SettingsSheet'
 import { AssistantSheet } from './screens/AssistantSheet'
 import type { Applied } from './assistant'
-import { Placeholder } from './screens/Placeholder'
+import { ClockScreen } from './screens/ClockScreen'
+import { WeatherScreen } from './screens/WeatherScreen'
 import { getState, rollRepeating } from './store'
 import { alertTime } from './util'
+import { tickTimers } from './clock'
 
 const TABS: Tab[] = ['today', 'reminders', 'notes', 'clock', 'weather']
 const tabFromHash = (): Tab => { const h = location.hash.slice(1) as Tab; return TABS.includes(h) ? h : 'today' }
@@ -25,7 +26,7 @@ function useInAppAlerts() {
     const tick = () => {
       const now = Date.now()
       for (const r of getState().reminders) {
-        if (r.deleted || r.done) continue
+        if (r.deleted || r.done || r.kind === 'timer') continue
         for (const a of r.alerts) {
           const key = `${r.id}:${a}:${r.due_at}`
           const t = alertTime(r, a).getTime()
@@ -36,7 +37,8 @@ function useInAppAlerts() {
     }
     tick()
     const id = setInterval(tick, 15_000)
-    return () => clearInterval(id)
+    const timers = setInterval(() => tickTimers((t) => toast(`⏱ ${t.name || 'טיימר'}: הזמן נגמר`)), 500)
+    return () => { clearInterval(id); clearInterval(timers) }
   }, [])
 }
 
@@ -67,13 +69,13 @@ export function App() {
 
   return (
     <>
-      <main className="app">
+      <main className="app screen-in" key={tab}>
         {tab === 'today' && <TodayScreen onNewReminder={() => setReminder(newReminder())} onNewNote={(k) => setNote(newNote(k))}
           onOpenReminder={setReminder} onOpenNote={setNote} onSettings={() => setSettings(true)} onAssistant={() => setAssistant(true)} goto={go} />}
         {tab === 'reminders' && <RemindersScreen onNew={() => setReminder(newReminder())} onOpen={setReminder} />}
         {tab === 'notes' && <NotesScreen onNew={(k) => setNote(newNote(k))} onOpen={setNote} />}
-        {tab === 'clock' && <Placeholder title="שעון" icon={<IconClock size={48} />} text="טיימרים, סטופר ושעון עולמי יגיעו בשלב 2." />}
-        {tab === 'weather' && <Placeholder title="תחזית" icon={<IconWeather size={48} />} text="תחזית לפי שעה ולשבוע יגיעו בשלב 2." />}
+        {tab === 'clock' && <ClockScreen />}
+        {tab === 'weather' && <WeatherScreen />}
       </main>
       <TabBar current={tab} onChange={go} />
       {reminder && <ReminderEditor key={reminder.id} reminder={reminder} onClose={closeReminder} />}

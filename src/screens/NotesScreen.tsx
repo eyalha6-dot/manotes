@@ -1,30 +1,56 @@
 import { useState } from 'react'
 import type { Note } from '../types'
-import { IconCheck, IconList, IconNote, IconPin, IconPlus, IconSearch } from '../components/Icons'
+import { IconList, IconNote, IconPlus, IconSearch } from '../components/Icons'
+import { toPlain } from '../richtext'
 import { useJustSaved, useStore } from '../store'
 import { savedClass } from '../util'
 
 type Filter = 'all' | 'list' | 'note' | 'pinned'
 
-export function NoteCard({ n, onOpen }: { n: Note; onOpen: () => void }) {
-  const doneCount = n.items.filter((i) => i.done).length
+function shortDate(iso: string) {
+  const d = new Date(iso), now = new Date()
+  if (d.toDateString() === now.toDateString()) return new Intl.DateTimeFormat('he-IL', { hour: '2-digit', minute: '2-digit' }).format(d)
+  const y = new Date(now); y.setDate(now.getDate() - 1)
+  if (d.toDateString() === y.toDateString()) return 'אתמול'
+  if (now.getTime() - d.getTime() < 6 * 86_400_000) return new Intl.DateTimeFormat('he-IL', { weekday: 'long' }).format(d)
+  return new Intl.DateTimeFormat('he-IL', { day: '2-digit', month: '2-digit', year: 'numeric' }).format(d)
+}
+
+export function NoteRow({ n, onOpen }: { n: Note; onOpen: () => void }) {
   const saved = useJustSaved(n.id)
-  const shown = [...n.items.filter((i) => !i.done), ...n.items.filter((i) => i.done)].slice(0, 5)
+  const doneCount = n.items.filter((i) => i.done).length
+  const preview = n.kind === 'list'
+    ? (n.items.length ? `${doneCount}/${n.items.length} · ${n.items.filter((i) => !i.done).map((i) => i.text).join(', ') || 'הכל סומן'}` : 'רשימה ריקה')
+    : (toPlain(n.body).replace(/\s+/g, ' ').trim() || 'אין טקסט נוסף')
   return (
-    <button className={`note-card${savedClass(saved)}`} style={{ background: `var(--c-${n.color})` }} onClick={onOpen}>
-      <h3><span>{n.title || (n.kind === 'list' ? 'רשימה' : 'פתק')}</span>{n.pinned && <span style={{ color: 'var(--accent)' }}><IconPin filled size={18} aria-hidden={false} role="img" aria-label="מוצמד" /></span>}</h3>
-      {n.kind === 'note' ? (n.body && <p>{n.body}</p>) : (
-        <>
-          {n.items.length > 0 && <div className="progress" aria-label={`${doneCount} מתוך ${n.items.length}`} role="img"><div style={{ width: `${(doneCount / n.items.length) * 100}%` }} /></div>}
-          {shown.map((i) => (
-            <span key={i.id} className={`note-item${i.done ? ' done' : ''}`}><span className="box">{i.done && <IconCheck size={12} />}</span>{i.text}</span>
-          ))}
-          {n.items.length > 5 && <span style={{ fontSize: 14, fontWeight: 600, color: 'var(--ink-2)' }}>+ עוד {n.items.length - 5}</span>}
-          {n.items.length === 0 && <span style={{ fontSize: 15, color: 'var(--muted)' }}>רשימה ריקה</span>}
-        </>
-      )}
+    <button className={`note-row${savedClass(saved)}`} onClick={onOpen}>
+      {n.color !== 'white' && <span className="note-dot" style={{ background: `var(--c-${n.color}-ink, var(--c-${n.color}))` }} aria-hidden="true" />}
+      <span className="note-row-main">
+        <span className="note-row-title">
+          {n.kind === 'list' && <IconList size={17} style={{ color: 'var(--accent)', flexShrink: 0 }} />}
+          <span>{n.title || (n.kind === 'list' ? 'רשימה' : 'פתק')}</span>
+        </span>
+        <span className="note-row-sub"><span className="note-row-date">{shortDate(n.updated_at)}</span><span className="note-row-preview">{preview}</span></span>
+      </span>
     </button>
   )
+}
+
+function groupLabel(iso: string) {
+  const d = new Date(iso), now = new Date()
+  const days = (now.getTime() - d.getTime()) / 86_400_000
+  if (days < 7) return 'השבוע'
+  if (days < 30) return '30 הימים האחרונים'
+  return new Intl.DateTimeFormat('he-IL', d.getFullYear() === now.getFullYear() ? { month: 'long' } : { month: 'long', year: 'numeric' }).format(d)
+}
+
+function groups(list: Note[]): [string, Note[]][] {
+  const out = new Map<string, Note[]>()
+  for (const n of list) {
+    const k = n.pinned ? 'מוצמדים' : groupLabel(n.updated_at)
+    out.set(k, [...(out.get(k) ?? []), n])
+  }
+  return [...out]
 }
 
 export function NotesScreen({ onNew, onOpen }: { onNew: (kind: Note['kind']) => void; onOpen: (n: Note) => void }) {
@@ -37,7 +63,7 @@ export function NotesScreen({ onNew, onOpen }: { onNew: (kind: Note['kind']) => 
   const shown = notes
     .filter((n) => !n.deleted)
     .filter((n) => filter === 'all' || (filter === 'pinned' ? n.pinned : n.kind === filter))
-    .filter((n) => !needle || [n.title, n.body, ...n.items.map((i) => i.text)].some((t) => t.toLowerCase().includes(needle)))
+    .filter((n) => !needle || [n.title, toPlain(n.body), ...n.items.map((i) => i.text)].some((t) => t.toLowerCase().includes(needle)))
     .sort((a, b) => Number(b.pinned) - Number(a.pinned) || b.updated_at.localeCompare(a.updated_at))
 
   const chips: { id: Filter; label: string }[] = [
@@ -65,8 +91,14 @@ export function NotesScreen({ onNew, onOpen }: { onNew: (kind: Note['kind']) => 
         {chips.map((c) => <button key={c.id} className="chip" aria-pressed={filter === c.id} onClick={() => setFilter(c.id)}>{c.label}</button>)}
       </div>
       {shown.length
-        ? <div className="notes-grid">{shown.map((n) => <NoteCard key={n.id} n={n} onOpen={() => onOpen(n)} />)}</div>
+        ? groups(shown).map(([label, items]) => (
+            <section key={label} className="section">
+              <h2 className="group-title">{label}</h2>
+              <div className="card grouped">{items.map((n) => <NoteRow key={n.id} n={n} onOpen={() => onOpen(n)} />)}</div>
+            </section>
+          ))
         : <p className="empty">{needle ? 'לא נמצא כלום.' : 'עוד אין כאן פתקים.\nלחץ על + כדי להתחיל.'}</p>}
+      <p className="count-line">{shown.length ? `${shown.length} ${shown.length === 1 ? 'פריט' : 'פריטים'}` : ''}</p>
     </>
   )
 }
