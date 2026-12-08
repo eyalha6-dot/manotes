@@ -2,6 +2,7 @@ import type { Note, Reminder } from '../types'
 import { IconBell, IconCheck, IconList, IconMic, IconNote, IconSparkle } from '../components/Icons'
 import { saveNote, useJustSaved, useStore } from '../store'
 import { fmtFullDate, greeting, savedClass } from '../util'
+import { useNickname } from '../nickname'
 import { ReminderRow } from './ReminderRow'
 
 // The AI assistant is on hold until Eyal adds an Anthropic API key (see README).
@@ -15,6 +16,7 @@ export function TodayScreen({ onNewReminder, onNewNote, onOpenReminder, onOpenNo
   const reminders = useStore((s) => s.reminders)
   const notes = useStore((s) => s.notes)
   const sync = useStore((s) => s.sync)
+  const nick = useNickname()
   const now = new Date()
 
   const upcoming = reminders.filter((r) => !r.deleted && !r.done && r.kind !== 'timer').sort((a, b) => a.due_at.localeCompare(b.due_at)).slice(0, 3)
@@ -26,9 +28,9 @@ export function TodayScreen({ onNewReminder, onNewNote, onOpenReminder, onOpenNo
   return (
     <>
       <header className="header">
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+        <div className="greet">
           <span className="eyebrow">{fmtFullDate(now)}</span>
-          <h1 style={{ fontSize: 30 }}>{greeting(now)}</h1>
+          <h1 key={nick}>{greeting(now)}, <span className="nick">{nick}</span></h1>
         </div>
         <button className="avatar-btn" aria-label="הגדרות וחשבון" onClick={onSettings}>
           <img src={`${import.meta.env.BASE_URL}avatar-v2.png`} alt="" />
