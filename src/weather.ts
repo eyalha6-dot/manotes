@@ -4,9 +4,9 @@ import { useEffect, useState, useSyncExternalStore } from 'react'
 export interface Place { name: string; lat: number; lon: number; mine?: boolean; home?: boolean }
 export interface Forecast {
   fetchedAt: number; tz: string
-  current: { temp: number; feels: number; humidity: number; wind: number; code: number; isDay: boolean }
+  current: { temp: number; feels: number; humidity: number; wind: number; code: number; isDay: boolean; windDir?: number; gusts?: number; uv?: number; pressure?: number; visibility?: number; clouds?: number; dew?: number }
   hourly: { time: string; temp: number; code: number; pop: number; isDay: boolean }[]
-  daily: { date: string; code: number; max: number; min: number; pop: number; sunrise: string; sunset: string }[]
+  daily: { date: string; code: number; max: number; min: number; pop: number; sunrise: string; sunset: string; uv?: number; rain?: number }[]
 }
 
 const PLACES_KEY = 'manotes:weather-places'
@@ -38,6 +38,14 @@ try {
     localStorage.setItem(PRESET_FLAG, '1')
   }
 } catch { /* storage unavailable */ }
+// Names Eyal knows a place by (reverse geocoding gives the commune, e.g. La Léchère for Val Thorens)
+const VAL_THORENS = { name: 'ואל טורנס, צרפת', lat: 45.2981, lon: 6.5803 }
+function isLechere(name: string) { return /l[ée]ch[èe]re|לה ?לשר|לשר/i.test(name) }
+export function friendlyName(name: string) { return isLechere(name) ? VAL_THORENS.name : name }
+if (places.list.some((x) => isLechere(x.name))) {
+  places = { ...places, list: places.list.map((x) => isLechere(x.name) ? { ...x, ...VAL_THORENS } : x) }
+  try { localStorage.setItem(PLACES_KEY, JSON.stringify(places)) } catch { /* ignore */ }
+}
 // Every launch opens on home
 { const h = places.list.findIndex((x) => x.home); if (h >= 0) places = { ...places, current: h } }
 function samePlaceKey(p: Place) { return `${p.lat.toFixed(2)},${p.lon.toFixed(2)}` }
@@ -80,9 +88,9 @@ export async function fetchForecast(p: Place): Promise<Forecast> {
   const u = new URL('https://api.open-meteo.com/v1/forecast')
   u.search = new URLSearchParams({
     latitude: String(p.lat), longitude: String(p.lon), timezone: 'auto', forecast_days: '8', wind_speed_unit: 'kmh',
-    current: 'temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m,is_day',
+    current: 'temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m,wind_direction_10m,wind_gusts_10m,is_day,uv_index,pressure_msl,visibility,cloud_cover,dew_point_2m',
     hourly: 'temperature_2m,weather_code,precipitation_probability,is_day',
-    daily: 'weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset'
+    daily: 'weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset,uv_index_max,precipitation_sum'
   }).toString()
   const r = await fetch(u)
   if (!r.ok) throw new Error(`weather ${r.status}`)
@@ -90,9 +98,9 @@ export async function fetchForecast(p: Place): Promise<Forecast> {
   const c = j.current
   const f: Forecast = {
     fetchedAt: Date.now(), tz: j.timezone,
-    current: { temp: c.temperature_2m, feels: c.apparent_temperature, humidity: c.relative_humidity_2m, wind: c.wind_speed_10m, code: c.weather_code, isDay: !!c.is_day },
+    current: { temp: c.temperature_2m, feels: c.apparent_temperature, humidity: c.relative_humidity_2m, wind: c.wind_speed_10m, code: c.weather_code, isDay: !!c.is_day, windDir: c.wind_direction_10m, gusts: c.wind_gusts_10m, uv: c.uv_index, pressure: c.pressure_msl, visibility: c.visibility, clouds: c.cloud_cover, dew: c.dew_point_2m },
     hourly: j.hourly.time.map((t: string, i: number) => ({ time: t, temp: j.hourly.temperature_2m[i], code: j.hourly.weather_code[i], pop: j.hourly.precipitation_probability?.[i] ?? 0, isDay: !!j.hourly.is_day[i] })),
-    daily: j.daily.time.map((d: string, i: number) => ({ date: d, code: j.daily.weather_code[i], max: j.daily.temperature_2m_max[i], min: j.daily.temperature_2m_min[i], pop: j.daily.precipitation_probability_max?.[i] ?? 0, sunrise: j.daily.sunrise[i], sunset: j.daily.sunset[i] }))
+    daily: j.daily.time.map((d: string, i: number) => ({ date: d, code: j.daily.weather_code[i], max: j.daily.temperature_2m_max[i], min: j.daily.temperature_2m_min[i], pop: j.daily.precipitation_probability_max?.[i] ?? 0, sunrise: j.daily.sunrise[i], sunset: j.daily.sunset[i], uv: j.daily.uv_index_max?.[i], rain: j.daily.precipitation_sum?.[i] }))
   }
   const store = readCache()
   const keep = new Set(places.list.map(keyOf))
@@ -112,7 +120,7 @@ export function useForecast(p: Place | null) {
     if (!p) return
     const c = cached(p)
     setData(c); setError(null)
-    if (nonce === 0 && c && Date.now() - c.fetchedAt < 20 * 60_000) return
+    if (nonce === 0 && c && c.current.uv !== undefined && Date.now() - c.fetchedAt < 20 * 60_000) return
     let alive = true
     setLoading(true)
     fetchForecast(p).then((f) => { if (alive) setData(f) })
@@ -140,7 +148,7 @@ async function placeName(lat: number, lon: number): Promise<string> {
     const u = new URL('https://api.bigdatacloud.net/data/reverse-geocode-client')
     u.search = new URLSearchParams({ latitude: String(lat), longitude: String(lon), localityLanguage: 'he' }).toString()
     const j = await (await fetch(u)).json()
-    return j.city || j.locality || j.principalSubdivision || 'המיקום שלי'
+    return friendlyName(j.city || j.locality || j.principalSubdivision || 'המיקום שלי')
   } catch { return 'המיקום שלי' }
 }
 
