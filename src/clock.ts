@@ -15,9 +15,8 @@ interface ClockState { presets: Preset[]; running: Running[]; stopwatch: Stopwat
 const KEY = 'manotes:clock:v1'
 const DEFAULT: ClockState = {
   presets: [
-    { id: 'p1', name: 'ביצה רכה', seconds: 6 * 60 },
-    { id: 'p2', name: 'פסטה', seconds: 9 * 60 },
-    { id: 'p3', name: 'כביסה', seconds: 45 * 60 }
+    { id: 't1', name: 'טוסט', seconds: 2 * 60 + 10 },
+    { id: 't2', name: 'מנוחה בין סטים', seconds: 75 }
   ],
   running: [],
   stopwatch: { startedAt: null, before: 0, laps: [] },
@@ -27,6 +26,12 @@ const DEFAULT: ClockState = {
 let state: ClockState = (() => {
   try { return { ...DEFAULT, ...JSON.parse(localStorage.getItem(KEY) ?? '{}') } } catch { return DEFAULT }
 })()
+// One-time switch (Eyal, 2026-12-08): replace the old saved timers with toast + rest between sets.
+if (!localStorage.getItem('manotes:clock:presets-v2')) {
+  state = { ...state, presets: DEFAULT.presets }
+  localStorage.setItem(KEY, JSON.stringify(state))
+  localStorage.setItem('manotes:clock:presets-v2', '1')
+}
 const subs = new Set<() => void>()
 function set(next: Partial<ClockState>) {
   state = { ...state, ...next }
