@@ -223,6 +223,7 @@ function WorldTab() {
               {cities.map((c, i) => (
                 <div key={`${c.tz}-${c.name}`} className="row">
                   <div style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
+                    {c.note && <span className="city-note">{c.note}</span>}
                     <span style={{ fontSize: 17, fontWeight: 700 }}>{c.name}</span>
                     <span className="row-sub">{diffLabel(tzDiffMinutes(c.tz, now), c.tz, now)}</span>
                   </div>

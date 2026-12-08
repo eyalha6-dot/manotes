@@ -568,3 +568,4 @@ textarea.input { height: auto; min-height: 220px; padding: 14px 16px; line-heigh
 .list-edit-row.checking { animation: check-row .52s ease forwards; }
 @keyframes check-row { 0%, 70% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(6px) scale(.98); } }
 .list-edit-row.done.item-in { animation: item-in .32s var(--spring) both; }
+.city-note { align-self: flex-start; font-size: 12.5px; font-weight: 700; color: var(--accent-ink); background: var(--accent-soft); border-radius: 999px; padding: 2px 9px; margin-bottom: 3px; }

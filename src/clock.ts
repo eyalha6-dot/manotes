@@ -8,7 +8,7 @@ import { nowIso, uid } from './util'
 export interface Preset { id: string; name: string; seconds: number }
 export interface Running { id: string; name: string; total: number; endsAt: number | null; left: number; reminderId: string | null; finishedAt?: number }
 export interface Stopwatch { startedAt: number | null; before: number; laps: number[] }
-export interface City { tz: string; name: string }
+export interface City { tz: string; name: string; note?: string }
 
 interface ClockState { presets: Preset[]; running: Running[]; stopwatch: Stopwatch; cities: City[] }
 
@@ -20,7 +20,7 @@ const DEFAULT: ClockState = {
   ],
   running: [],
   stopwatch: { startedAt: null, before: 0, laps: [] },
-  cities: [{ tz: 'America/New_York', name: 'ניו יורק' }, { tz: 'Europe/London', name: 'לונדון' }]
+  cities: [{ tz: 'Europe/Berlin', name: 'אוגסבורג, גרמניה', note: 'השעה של מתן עכשיו' }, { tz: 'America/New_York', name: 'ניו יורק' }, { tz: 'Asia/Tokyo', name: 'טוקיו' }]
 }
 
 let state: ClockState = (() => {
@@ -31,6 +31,15 @@ if (!localStorage.getItem('manotes:clock:presets-v2')) {
   state = { ...state, presets: DEFAULT.presets }
   localStorage.setItem(KEY, JSON.stringify(state))
   localStorage.setItem('manotes:clock:presets-v2', '1')
+}
+// One-time (Eyal, 2026-12-08): Augsburg = Matan's time, drop London, add Tokyo.
+if (!localStorage.getItem('manotes:clock:cities-v2')) {
+  let cities = state.cities.filter((c) => c.tz !== 'Europe/London')
+  if (!cities.some((c) => c.name.startsWith('אוגסבורג'))) cities = [{ tz: 'Europe/Berlin', name: 'אוגסבורג, גרמניה', note: 'השעה של מתן עכשיו' }, ...cities]
+  if (!cities.some((c) => c.tz === 'Asia/Tokyo')) cities = [...cities, { tz: 'Asia/Tokyo', name: 'טוקיו' }]
+  state = { ...state, cities }
+  localStorage.setItem(KEY, JSON.stringify(state))
+  localStorage.setItem('manotes:clock:cities-v2', '1')
 }
 const subs = new Set<() => void>()
 function set(next: Partial<ClockState>) {
@@ -159,7 +168,7 @@ export function removeCity(i: number) { set({ cities: state.cities.filter((_, j)
 export const CITIES: City[] = [
   ['ניו יורק', 'America/New_York'], ['לוס אנג׳לס', 'America/Los_Angeles'], ['שיקגו', 'America/Chicago'], ['מיאמי', 'America/New_York'],
   ['טורונטו', 'America/Toronto'], ['מקסיקו סיטי', 'America/Mexico_City'], ['בואנוס איירס', 'America/Argentina/Buenos_Aires'], ['סאו פאולו', 'America/Sao_Paulo'],
-  ['לונדון', 'Europe/London'], ['פריז', 'Europe/Paris'], ['ברלין', 'Europe/Berlin'], ['אמסטרדם', 'Europe/Amsterdam'], ['רומא', 'Europe/Rome'],
+  ['לונדון', 'Europe/London'], ['פריז', 'Europe/Paris'], ['ברלין', 'Europe/Berlin'], ['אוגסבורג', 'Europe/Berlin'], ['מינכן', 'Europe/Berlin'], ['אמסטרדם', 'Europe/Amsterdam'], ['רומא', 'Europe/Rome'],
   ['מדריד', 'Europe/Madrid'], ['ברצלונה', 'Europe/Madrid'], ['אתונה', 'Europe/Athens'], ['קפריסין (לרנקה)', 'Asia/Nicosia'], ['פראג', 'Europe/Prague'],
   ['בודפשט', 'Europe/Budapest'], ['וינה', 'Europe/Vienna'], ['ורשה', 'Europe/Warsaw'], ['מוסקבה', 'Europe/Moscow'], ['קייב', 'Europe/Kyiv'],
   ['איסטנבול', 'Europe/Istanbul'], ['דובאי', 'Asia/Dubai'], ['אבו דאבי', 'Asia/Dubai'], ['קהיר', 'Africa/Cairo'], ['ירושלים', 'Asia/Jerusalem'],
