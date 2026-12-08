@@ -576,3 +576,37 @@ textarea.input { height: auto; min-height: 220px; padding: 14px 16px; line-heigh
 @keyframes uncheck { 0% { transform: scale(.85); } 100% { transform: scale(1); } }
 .card.list > .today-item { animation: none; }
 .card.list:has(> .today-item) { animation: rise .38s var(--spring) both; }
+
+/* dark mode: more matte white (Eyal) */
+@media (prefers-color-scheme: dark) {
+:root:not([data-theme="light"]) {
+  --ink: #F3F3EF; --ink-2: #D2D2CD; --muted: #A2A29E; --check: #77777C; --border: #46464B;
+  --shadow-1: 0 0 0 1px rgba(255,255,255,.075); --matte-white: #ECECE7;
+}
+:root:not([data-theme="light"]) .save-btn, :root:not([data-theme="light"]) .done-btn, :root:not([data-theme="light"]) .chip[aria-pressed="true"], :root:not([data-theme="light"]) .wx-place-chip[aria-selected="true"], :root:not([data-theme="light"]) .fmt[aria-pressed="true"], :root:not([data-theme="light"]) .btn.primary, :root:not([data-theme="light"]) .icon-btn:not(.ghost), :root:not([data-theme="light"]) .sw-btn.main, :root:not([data-theme="light"]) .circle-check.on, :root:not([data-theme="light"]) .segmented button[aria-pressed="true"], :root:not([data-theme="light"]) .segmented button[aria-selected="true"] { background: var(--matte-white); color: #141416; border-color: var(--matte-white); }
+:root:not([data-theme="light"]) .tab[aria-current="page"] { color: var(--matte-white); }
+:root:not([data-theme="light"]) .tab[aria-current="page"] svg { background: rgba(255,255,255,.12); }
+:root:not([data-theme="light"]) .link, :root:not([data-theme="light"]) .head-btn { color: #DADAD5; }
+:root:not([data-theme="light"]) .group-title, :root:not([data-theme="light"]) .header h1, :root:not([data-theme="light"]) .section-head h2 { color: var(--matte-white); }
+:root:not([data-theme="light"]) .greet .nick { color: #B8C3F2; }
+:root:not([data-theme="light"]) .glass-btn { color: var(--matte-white); }
+:root:not([data-theme="light"]) .sw-btn.main.stop { background: #2A2A2E; color: var(--matte-white); }
+:root:not([data-theme="light"]) .quick button svg { background: rgba(255,255,255,.09); color: var(--matte-white); }
+:root:not([data-theme="light"]) .pill.accent { background: rgba(255,255,255,.1); color: #E4E4DF; }
+:root:not([data-theme="light"]) .circle-check.burst::after { border-color: var(--matte-white); }
+}
+:root[data-theme="dark"] {
+  --ink: #F3F3EF; --ink-2: #D2D2CD; --muted: #A2A29E; --check: #77777C; --border: #46464B;
+  --shadow-1: 0 0 0 1px rgba(255,255,255,.075); --matte-white: #ECECE7;
+}
+:root[data-theme="dark"] .save-btn, :root[data-theme="dark"] .done-btn, :root[data-theme="dark"] .chip[aria-pressed="true"], :root[data-theme="dark"] .wx-place-chip[aria-selected="true"], :root[data-theme="dark"] .fmt[aria-pressed="true"], :root[data-theme="dark"] .btn.primary, :root[data-theme="dark"] .icon-btn:not(.ghost), :root[data-theme="dark"] .sw-btn.main, :root[data-theme="dark"] .circle-check.on, :root[data-theme="dark"] .segmented button[aria-pressed="true"], :root[data-theme="dark"] .segmented button[aria-selected="true"] { background: var(--matte-white); color: #141416; border-color: var(--matte-white); }
+:root[data-theme="dark"] .tab[aria-current="page"] { color: var(--matte-white); }
+:root[data-theme="dark"] .tab[aria-current="page"] svg { background: rgba(255,255,255,.12); }
+:root[data-theme="dark"] .link, :root[data-theme="dark"] .head-btn { color: #DADAD5; }
+:root[data-theme="dark"] .group-title, :root[data-theme="dark"] .header h1, :root[data-theme="dark"] .section-head h2 { color: var(--matte-white); }
+:root[data-theme="dark"] .greet .nick { color: #B8C3F2; }
+:root[data-theme="dark"] .glass-btn { color: var(--matte-white); }
+:root[data-theme="dark"] .sw-btn.main.stop { background: #2A2A2E; color: var(--matte-white); }
+:root[data-theme="dark"] .quick button svg { background: rgba(255,255,255,.09); color: var(--matte-white); }
+:root[data-theme="dark"] .pill.accent { background: rgba(255,255,255,.1); color: #E4E4DF; }
+:root[data-theme="dark"] .circle-check.burst::after { border-color: var(--matte-white); }
