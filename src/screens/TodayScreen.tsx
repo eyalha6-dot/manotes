@@ -54,7 +54,7 @@ export function TodayScreen({ onNewReminder, onNewNote, onOpenReminder, onOpenNo
       <section className="section">
         <div className="section-head"><h2>הבא בתור</h2><button className="link" onClick={() => goto('reminders')}>הכל</button></div>
         {upcoming.length
-          ? <div className="card list">{upcoming.map((r) => <ReminderRow key={r.id} r={r} onOpen={() => onOpenReminder(r)} />)}</div>
+          ? <div className="card list loop-stroke">{upcoming.map((r) => <ReminderRow key={r.id} r={r} onOpen={() => onOpenReminder(r)} />)}</div>
           : <div className="card empty">אין תזכורות קרובות. זמן טוב לנשום.</div>}
       </section>
 

@@ -94,7 +94,7 @@ export function NotesScreen({ onNew, onOpen }: { onNew: (kind: Note['kind']) => 
         ? groups(shown).map(([label, items]) => (
             <section key={`${filter}-${label}`} className="section swap-in">
               <h2 className="group-title">{label}</h2>
-              <div className="card grouped">{items.map((n) => <NoteRow key={n.id} n={n} onOpen={() => onOpen(n)} />)}</div>
+              <div className={`card grouped${label === 'מוצמדים' ? ' loop-stroke' : ''}`}>{items.map((n) => <NoteRow key={n.id} n={n} onOpen={() => onOpen(n)} />)}</div>
             </section>
           ))
         : <p className="empty">{needle ? 'לא נמצא כלום.' : 'עוד אין כאן פתקים.\nלחץ על + כדי להתחיל.'}</p>}

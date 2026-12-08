@@ -637,3 +637,15 @@ textarea.input { height: auto; min-height: 220px; padding: 14px 16px; line-heigh
 .page.leaving { animation: page-out .3s cubic-bezier(.4,0,.9,.6) forwards; }
 @keyframes page-out { from { transform: translateX(var(--drag-x, 0px)); } to { transform: translateX(-100%); } }
 .toast.leaving { animation: toast-up .26s cubic-bezier(.4,0,1,1) both; }
+
+/* ===== looping stroke (Eyal): a thin line that travels around a card. Black in light, matte white in dark. ===== */
+@property --loop-a { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+:root { --loop-stroke: #18181A; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --loop-stroke: #ECECE7; } }
+:root[data-theme="dark"] { --loop-stroke: #ECECE7; }
+.loop-stroke { position: relative; isolation: isolate; }
+.loop-stroke::after { content: ''; position: absolute; inset: 0; border-radius: inherit; padding: 1.6px; pointer-events: none; z-index: 2;
+  background: conic-gradient(from var(--loop-a), transparent 0deg, transparent 200deg, color-mix(in srgb, var(--loop-stroke) 35%, transparent) 260deg, var(--loop-stroke) 320deg, transparent 360deg);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  animation: loop-spin 4.5s linear infinite; opacity: 0; animation-delay: .4s; animation-fill-mode: both; }
+@keyframes loop-spin { 0% { --loop-a: 0deg; opacity: .9; } 100% { --loop-a: 360deg; opacity: .9; } }
