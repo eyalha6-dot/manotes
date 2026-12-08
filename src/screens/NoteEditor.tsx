@@ -36,6 +36,7 @@ export function NoteEditor({ note: initial, onClose }: { note: Note; onClose: ()
   const [note, setNote] = useState<Note>(initial)
   const [newItem, setNewItem] = useState('')
   const [panel, setPanel] = useState<Panel>(null)
+  const [checking, setChecking] = useState<string[]>([])
   const [active, setActive] = useState<Record<string, boolean>>({})
   const savedAt = useJustSaved(initial.id)
   const { leaving, dismiss } = useSheetDismiss(onClose)
@@ -87,6 +88,17 @@ export function NoteEditor({ note: initial, onClose }: { note: Note; onClose: ()
   }
   const patch = (p: Partial<Note>) => setNote((n) => ({ ...n, ...p }))
   const patchItem = (id: string, p: Partial<ListItem>) => patch({ items: note.items.map((i) => (i.id === id ? { ...i, ...p } : i)) })
+
+  /** Check animation first (burst + strike-through), then the item moves to "סומנו". */
+  function checkItem(id: string) {
+    if (checking.includes(id)) return
+    setChecking((c) => [...c, id])
+    navigator.vibrate?.(8)
+    setTimeout(() => {
+      setChecking((c) => c.filter((x) => x !== id))
+      setNote((n) => ({ ...n, items: n.items.map((i) => (i.id === id ? { ...i, done: true } : i)) }))
+    }, 520)
+  }
 
   function addItem() {
     const text = newItem.trim()
@@ -181,10 +193,14 @@ export function NoteEditor({ note: initial, onClose }: { note: Note; onClose: ()
         ) : (
           <div className="list doc-list">
             {open.map((i) => (
-              <div key={i.id} className="list-edit-row item-in">
-                <button className="circle-check" aria-label={`סמן: ${i.text}`} onClick={() => patchItem(i.id, { done: true })} />
-                <label style={{ flex: 1, display: 'flex' }}><span className="sr-only">פריט</span>
-                  <input type="text" value={i.text} onChange={(e) => patchItem(i.id, { text: e.target.value })} /></label>
+              <div key={i.id} className={`list-edit-row item-in${checking.includes(i.id) ? ' checking' : ''}`}>
+                <button className={`circle-check${checking.includes(i.id) ? ' on burst' : ''}`} aria-label={`סמן: ${i.text}`} onClick={() => checkItem(i.id)}>
+                  {checking.includes(i.id) && <IconCheck size={16} />}
+                </button>
+                {checking.includes(i.id)
+                  ? <span className="item-text" style={{ fontSize: 18, marginInlineEnd: 'auto', minHeight: 48, lineHeight: '48px' }}>{i.text}</span>
+                  : <label style={{ flex: 1, display: 'flex' }}><span className="sr-only">פריט</span>
+                      <input type="text" value={i.text} onChange={(e) => patchItem(i.id, { text: e.target.value })} /></label>}
                 <button className="icon-btn ghost small" aria-label={`מחק: ${i.text}`} onClick={() => patch({ items: note.items.filter((x) => x.id !== i.id) })}><IconClose size={18} /></button>
               </div>
             ))}

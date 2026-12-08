@@ -61,7 +61,7 @@ export function RemindersScreen({ onNew, onOpen }: { onNew: () => void; onOpen: 
         <button aria-pressed={filter === 'repeating'} onClick={() => setFilter('repeating')}>חוזרות</button>
         <button aria-pressed={filter === 'done'} onClick={() => setFilter('done')}>הושלמו</button>
       </div>
-      {body}
+      <div key={filter} className="swap-in" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>{body}</div>
     </>
   )
 }

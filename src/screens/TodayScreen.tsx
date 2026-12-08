@@ -1,6 +1,7 @@
+import { useState } from 'react'
 import type { Note, Reminder } from '../types'
 import { IconBell, IconCheck, IconList, IconMic, IconNote, IconSparkle } from '../components/Icons'
-import { saveNote, useJustSaved, useStore } from '../store'
+import { getState, saveNote, useJustSaved, useStore } from '../store'
 import { fmtFullDate, greeting, savedClass } from '../util'
 import { useNickname } from '../nickname'
 import { ReminderRow } from './ReminderRow'
@@ -17,6 +18,7 @@ export function TodayScreen({ onNewReminder, onNewNote, onOpenReminder, onOpenNo
   const notes = useStore((s) => s.notes)
   const sync = useStore((s) => s.sync)
   const nick = useNickname()
+  const [checking, setChecking] = useState<string[]>([])
   const now = new Date()
 
   const upcoming = reminders.filter((r) => !r.deleted && !r.done && r.kind !== 'timer').sort((a, b) => a.due_at.localeCompare(b.due_at)).slice(0, 3)
@@ -63,15 +65,27 @@ export function TodayScreen({ onNewReminder, onNewNote, onOpenReminder, onOpenNo
           </div>
           <div className={`card list${savedClass(listSaved)}`} style={{ padding: '4px 0' }}>
             {listItems.length === 0 && <button className="row-main empty" onClick={() => onOpenNote(list)}>הרשימה ריקה. לחץ להוספה.</button>}
-            {listItems.map((i) => (
-              <div key={i.id} className="list-edit-row" style={{ minHeight: 48 }}>
-                <button className={`circle-check${i.done ? ' on' : ''}`} aria-label={i.done ? `בטל סימון: ${i.text}` : `סמן: ${i.text}`}
-                  onClick={() => saveNote({ ...list, items: list.items.map((x) => (x.id === i.id ? { ...x, done: !x.done } : x)) })}>
-                  {i.done && <IconCheck size={16} />}
-                </button>
-                <span style={{ fontSize: 17, flex: 1, color: i.done ? 'var(--muted)' : undefined, textDecoration: i.done ? 'line-through' : undefined }}>{i.text}</span>
-              </div>
-            ))}
+            {listItems.map((i) => {
+              const anim = checking.includes(i.id)
+              const toggle = () => {
+                if (anim) return
+                if (i.done) { saveNote({ ...list, items: list.items.map((x) => (x.id === i.id ? { ...x, done: false } : x)) }); return }
+                setChecking((c) => [...c, i.id]); navigator.vibrate?.(8)
+                setTimeout(() => {
+                  setChecking((c) => c.filter((x) => x !== i.id))
+                  const cur = getState().notes.find((n) => n.id === list.id)
+                  if (cur) saveNote({ ...cur, items: cur.items.map((x) => (x.id === i.id ? { ...x, done: true } : x)) })
+                }, 520)
+              }
+              return (
+                <div key={i.id} className={`list-edit-row${anim ? ' checking' : ''}${i.done ? ' done' : ''}`} style={{ minHeight: 48 }}>
+                  <button className={`circle-check${i.done || anim ? ' on' : ''}${anim ? ' burst' : ''}`} aria-label={i.done ? `בטל סימון: ${i.text}` : `סמן: ${i.text}`} onClick={toggle}>
+                    {(i.done || anim) && <IconCheck size={16} />}
+                  </button>
+                  <span className="item-text" style={{ fontSize: 17, marginInlineEnd: 'auto', color: i.done ? 'var(--muted)' : undefined, textDecoration: i.done ? 'line-through' : undefined }}>{i.text}</span>
+                </div>
+              )
+            })}
           </div>
         </section>
       )}

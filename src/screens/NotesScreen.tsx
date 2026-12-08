@@ -92,7 +92,7 @@ export function NotesScreen({ onNew, onOpen }: { onNew: (kind: Note['kind']) => 
       </div>
       {shown.length
         ? groups(shown).map(([label, items]) => (
-            <section key={label} className="section">
+            <section key={`${filter}-${label}`} className="section swap-in">
               <h2 className="group-title">{label}</h2>
               <div className="card grouped">{items.map((n) => <NoteRow key={n.id} n={n} onOpen={() => onOpen(n)} />)}</div>
             </section>
