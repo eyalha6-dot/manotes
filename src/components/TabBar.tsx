@@ -12,10 +12,11 @@ const tabs: { id: Tab; label: string; Icon: typeof IconHome }[] = [
 export function TabBar({ current, onChange }: { current: Tab; onChange: (t: Tab) => void }) {
   return (
     <nav className="tabbar" aria-label="ניווט ראשי">
-      <div className="tabbar-inner">
+      <div className="tabbar-inner" style={{ '--i': Math.max(0, tabs.findIndex((t) => t.id === current)) } as React.CSSProperties}>
+        <span className="tab-ind" aria-hidden="true" />
         {tabs.map(({ id, label, Icon }) => (
-          <button key={id} className="tab" aria-current={current === id ? 'page' : undefined} onClick={() => onChange(id)}>
-            <Icon />{label}
+          <button key={id} className="tab" aria-current={current === id ? 'page' : undefined} aria-label={label} onClick={() => onChange(id)}>
+            <Icon size={23} aria-hidden="true" /><span className="tab-label">{label}</span>
           </button>
         ))}
       </div>

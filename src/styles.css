@@ -730,3 +730,20 @@ textarea.input { height: auto; min-height: 220px; padding: 14px 16px; line-heigh
 .wx-agree-note { margin: -4px 6px 0; font-size: 12px; color: var(--muted); font-weight: 600; line-height: 1.6; }
 .wx-agree-note .wx-agree { margin: 0 8px 0 4px; vertical-align: middle; }
 .wx-agree-note .wx-agree:first-child { margin-inline-start: 0; }
+
+/* ---- Tab bar v2: floating glass capsule with a sliding pill ---- */
+html body .tabbar { left: 12px; right: 12px; bottom: max(calc(var(--safe-bottom) - 6px), 12px); padding: 0; border: none; background: none; -webkit-backdrop-filter: none; backdrop-filter: none; pointer-events: none; }
+html body .tabbar-inner { pointer-events: auto; position: relative; max-width: 520px; padding: 5px; border-radius: 32px;
+  background: var(--glass); border: 1px solid var(--glass-line); -webkit-backdrop-filter: saturate(1.8) blur(24px); backdrop-filter: saturate(1.8) blur(24px);
+  box-shadow: 0 10px 30px rgba(0,0,0,.16), 0 1px 0 rgba(255,255,255,.35) inset; animation: rise .5s var(--spring) both; }
+.tab-ind { position: absolute; top: 5px; bottom: 5px; width: calc((100% - 10px) / 5); inset-inline-start: calc(5px + var(--i) * (100% - 10px) / 5);
+  border-radius: 27px; background: var(--ink); box-shadow: 0 4px 14px rgba(0,0,0,.18); transition: inset-inline-start .45s cubic-bezier(.3,1.25,.4,1); }
+html body .tabbar .tab { position: relative; z-index: 1; min-height: 58px; padding: 6px 0 5px; gap: 3px; color: var(--ink-2); font-size: 12.5px; font-weight: 650; transition: color .3s ease, transform .2s; }
+html body .tabbar .tab svg { padding: 0; background: none !important; transform: none; animation: none; }
+html body .tabbar .tab[aria-current="page"] { color: var(--bg); font-weight: 800; }
+html body .tabbar .tab[aria-current="page"] svg { animation: tab-bounce .45s cubic-bezier(.2,1.5,.4,1); }
+.tab-label { line-height: 1.1; letter-spacing: .1px; }
+html body .tabbar .tab:focus-visible { outline: 2px solid var(--accent); outline-offset: -3px; border-radius: 26px; }
+:root[data-theme="dark"] .tab-ind { background: var(--matte-white); }
+:root[data-theme="dark"] html body .tabbar .tab[aria-current="page"], :root[data-theme="dark"] body .tabbar .tab[aria-current="page"] { color: #141416; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .tab-ind { background: var(--matte-white); } :root:not([data-theme="light"]) body .tabbar .tab[aria-current="page"] { color: #141416; } }
