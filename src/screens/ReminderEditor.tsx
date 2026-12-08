@@ -14,7 +14,7 @@ export function newReminder(): Reminder {
 }
 
 export function ReminderEditor({ reminder, onClose }: { reminder: Reminder; onClose: () => void }) {
-  const isNew = !getState().reminders.some((r) => r.id === reminder.id)
+  const [isNew] = useState(() => !getState().reminders.some((r) => r.id === reminder.id))
   const due = new Date(reminder.due_at)
   const [title, setTitle] = useState(reminder.title)
   const [date, setDate] = useState(toDateInput(due))

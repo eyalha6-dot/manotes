@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { ListItem, Note, NoteColor } from '../types'
 import { Sheet } from '../components/Sheet'
 import { IconCheck, IconClose, IconPin, IconTrash } from '../components/Icons'
@@ -16,10 +16,9 @@ export function newNote(kind: Note['kind']): Note {
 }
 
 export function NoteEditor({ note: initial, onClose }: { note: Note; onClose: () => void }) {
-  const isNew = !getState().notes.some((n) => n.id === initial.id)
+  const [isNew] = useState(() => !getState().notes.some((n) => n.id === initial.id))
   const [note, setNote] = useState<Note>(initial)
   const [newItem, setNewItem] = useState('')
-  const focusId = useRef<string | null>(null)
   const savedAt = useJustSaved(initial.id)
   const empty = !note.title.trim() && !note.body.trim() && note.items.length === 0
 
@@ -75,7 +74,7 @@ export function NoteEditor({ note: initial, onClose }: { note: Note; onClose: ()
               <div key={i.id} className="list-edit-row">
                 <button className="circle-check" aria-label={`סמן: ${i.text}`} onClick={() => patchItem(i.id, { done: true })} />
                 <label style={{ flex: 1, display: 'flex' }}><span className="sr-only">פריט</span>
-                  <input type="text" value={i.text} ref={(el) => { if (el && focusId.current === i.id) { el.focus(); focusId.current = null } }}
+                  <input type="text" value={i.text}
                     onChange={(e) => patchItem(i.id, { text: e.target.value })} /></label>
                 <button className="icon-btn ghost" aria-label={`מחק: ${i.text}`} onClick={() => patch({ items: note.items.filter((x) => x.id !== i.id) })}><IconClose size={20} /></button>
               </div>

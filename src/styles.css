@@ -83,7 +83,7 @@ button { cursor: pointer; }
 
 /* sheet */
 .backdrop { position: fixed; inset: 0; background: rgba(22,24,29,.35); z-index: 20; animation: fade .18s ease; }
-.sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 21; max-width: 720px; margin: 0 auto; max-height: calc(100dvh - var(--safe-top) - 24px); overflow-y: auto; background: var(--bg); border-radius: 28px 28px 0 0; padding: 8px 20px calc(var(--safe-bottom) + 24px); display: flex; flex-direction: column; gap: 16px; animation: up .24s cubic-bezier(.2,.8,.2,1); }
+.sheet { overscroll-behavior: contain; -webkit-overflow-scrolling: touch; position: fixed; left: 0; right: 0; bottom: 0; z-index: 21; max-width: 720px; margin: 0 auto; max-height: calc(100dvh - var(--safe-top) - 24px); overflow-y: auto; background: var(--bg); border-radius: 28px 28px 0 0; padding: 8px 20px calc(var(--safe-bottom) + 24px); display: flex; flex-direction: column; gap: 16px; animation: up .24s cubic-bezier(.2,.8,.2,1); }
 .sheet.full { top: calc(var(--safe-top) + 12px); max-height: none; }
 .grabber { width: 40px; height: 5px; border-radius: 3px; background: var(--border); margin: 0 auto 4px; }
 .sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; position: sticky; top: -8px; background: var(--bg); padding: 8px 0; z-index: 1; }
@@ -101,7 +101,7 @@ button { cursor: pointer; }
 textarea.input { height: auto; min-height: 220px; padding: 14px 16px; line-height: 1.6; resize: vertical; }
 .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 
-.toast { position: fixed; left: 16px; right: 16px; bottom: calc(var(--safe-bottom) + 92px); z-index: 30; max-width: 480px; margin: 0 auto; background: var(--ink); color: #fff; border-radius: 16px; padding: 12px 16px; display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 16px; animation: up .2s ease; box-shadow: 0 8px 24px rgba(0,0,0,.2); }
+.toast { position: fixed; left: 16px; right: 16px; top: calc(var(--safe-top) + 10px); z-index: 30; max-width: 480px; margin: 0 auto; background: var(--ink); color: #fff; border-radius: 16px; padding: 12px 16px; display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 16px; animation: down .2s ease; box-shadow: 0 8px 24px rgba(0,0,0,.2); }
 .toast button { background: none; border: none; color: #A9B5FF; font-weight: 700; min-height: 44px; padding: 0 8px; }
 
 .list-edit-row { display: flex; align-items: center; gap: 10px; padding: 4px 12px; border-bottom: 1px solid var(--line); }
@@ -140,3 +140,4 @@ textarea.input { height: auto; min-height: 220px; padding: 14px 16px; line-heigh
 .saved-dot { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: var(--muted); }
 .avatar-btn { width: 60px; height: 60px; border: none; padding: 0; background: none; flex-shrink: 0; position: relative; }
 .avatar-btn img { width: 100%; height: 100%; object-fit: contain; display: block; filter: drop-shadow(0 1px 1px rgba(22,24,29,.35)) drop-shadow(0 4px 10px rgba(22,24,29,.18)); }
+@keyframes down { from { transform: translateY(-16px); opacity: 0; } to { transform: none; opacity: 1; } }
