@@ -17,10 +17,9 @@ npm run dev
 ## Supabase setup
 
 1. Run `supabase/migrations/0001_init.sql` in the SQL editor.
-2. Generate VAPID keys: `npx web-push generate-vapid-keys`.
-3. Deploy the function: `supabase functions deploy send-due-reminders --no-verify-jwt`
-   and set secrets `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` (mailto:…), `CRON_SECRET`.
-4. Edit `supabase/migrations/0002_cron.sql` (project ref + `CRON_SECRET`) and run it.
+2. Deploy the function: `supabase functions deploy send-due-reminders --no-verify-jwt`.
+   It generates its VAPID keys on first run and keeps them, plus a random cron secret, in `public.app_config` (service-role only).
+3. Run `supabase/migrations/0002_cron.sql` (edit the project ref).
 5. Auth → Providers → Email: keep enabled. For a single personal user you can turn off "Confirm email".
 
 ## Data model

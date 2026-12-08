@@ -38,12 +38,15 @@ alter table public.notes enable row level security;
 alter table public.reminders enable row level security;
 alter table public.push_subscriptions enable row level security;
 
-create policy "own notes" on public.notes for all using (user_id = auth.uid()) with check (user_id = auth.uid());
-create policy "own reminders" on public.reminders for all using (user_id = auth.uid()) with check (user_id = auth.uid());
-create policy "own push subs" on public.push_subscriptions for all using (user_id = auth.uid()) with check (user_id = auth.uid());
+create policy "own notes" on public.notes for all to authenticated using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
+create policy "own reminders" on public.reminders for all to authenticated using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
+create policy "own push subs" on public.push_subscriptions for all to authenticated using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
 
 grant select, insert, update, delete on public.notes, public.reminders, public.push_subscriptions to authenticated;
 
 create index if not exists reminders_due_idx on public.reminders (due_at) where not done and not deleted;
+create index if not exists notes_user_idx on public.notes (user_id);
+create index if not exists reminders_user_idx on public.reminders (user_id);
+create index if not exists push_user_idx on public.push_subscriptions (user_id);
 
 alter publication supabase_realtime add table public.notes, public.reminders;

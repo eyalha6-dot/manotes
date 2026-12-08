@@ -5,13 +5,26 @@ import webpush from 'npm:web-push@3'
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!
 const SERVICE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
-const CRON_SECRET = Deno.env.get('CRON_SECRET') ?? ''
+const db = createClient(SUPABASE_URL, SERVICE_KEY)
 
-webpush.setVapidDetails(
-  Deno.env.get('VAPID_SUBJECT') ?? 'mailto:manotes@example.com',
-  Deno.env.get('VAPID_PUBLIC_KEY')!,
-  Deno.env.get('VAPID_PRIVATE_KEY')!
-)
+// VAPID keys and the cron secret live in public.app_config (service-role only).
+// The keys are generated on first use, so no manual secret setup is needed.
+async function loadConfig() {
+  const { data } = await db.from('app_config').select('key,value')
+  const cfg = Object.fromEntries((data ?? []).map((r) => [r.key, r.value])) as Record<string, string>
+  if (!cfg.vapid_public || !cfg.vapid_private) {
+    const keys = webpush.generateVAPIDKeys()
+    await db.from('app_config').upsert([
+      { key: 'vapid_public', value: keys.publicKey },
+      { key: 'vapid_private', value: keys.privateKey }
+    ], { onConflict: 'key', ignoreDuplicates: true })
+    const { data: again } = await db.from('app_config').select('key,value')
+    Object.assign(cfg, Object.fromEntries((again ?? []).map((r) => [r.key, r.value])))
+  }
+  return cfg
+}
+
+const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, apikey, content-type' }
 
 const GRACE_MS = 15 * 60_000 // don't send alerts older than this (e.g. after downtime)
 
@@ -71,10 +84,15 @@ function alertBody(offset: number, due: Date): string {
 }
 
 Deno.serve(async (req) => {
-  if (!CRON_SECRET || req.headers.get('x-cron-secret') !== CRON_SECRET) {
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS })
+  const cfg = await loadConfig()
+  // Public: the app asks for the VAPID public key to subscribe to push.
+  if (req.method === 'GET') return Response.json({ vapidPublicKey: cfg.vapid_public }, { headers: CORS })
+
+  if (!cfg.cron_secret || req.headers.get('x-cron-secret') !== cfg.cron_secret) {
     return new Response('forbidden', { status: 403 })
   }
-  const db = createClient(SUPABASE_URL, SERVICE_KEY)
+  webpush.setVapidDetails('mailto:manotes@users.noreply.github.com', cfg.vapid_public, cfg.vapid_private)
   const now = new Date()
   const horizon = new Date(now.getTime() + 8 * 86_400_000)
 
