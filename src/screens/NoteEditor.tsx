@@ -97,7 +97,7 @@ export function NoteEditor({ note: initial, onClose }: { note: Note; onClose: ()
     setTimeout(() => {
       setChecking((c) => c.filter((x) => x !== id))
       setNote((n) => ({ ...n, items: n.items.map((i) => (i.id === id ? { ...i, done: true } : i)) }))
-    }, 520)
+    }, 640)
   }
 
   function addItem() {

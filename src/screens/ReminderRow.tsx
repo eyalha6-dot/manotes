@@ -22,7 +22,7 @@ export function ReminderRow({ r, onOpen, showDay = true }: { r: Reminder; onOpen
       completeReminder(r.id)
       setCompleting(false)
       toast(r.repeat === 'none' ? 'סומן כבוצע' : 'הועבר לפעם הבאה', () => saveReminder(before))
-    }, 420)
+    }, 640)
   }
 
   return (

@@ -610,3 +610,23 @@ textarea.input { height: auto; min-height: 220px; padding: 14px 16px; line-heigh
 :root[data-theme="dark"] .quick button svg { background: rgba(255,255,255,.09); color: var(--matte-white); }
 :root[data-theme="dark"] .pill.accent { background: rgba(255,255,255,.1); color: #E4E4DF; }
 :root[data-theme="dark"] .circle-check.burst::after { border-color: var(--matte-white); }
+
+/* ===== check-off v3 (Eyal): calm, Apple-Reminders-like. The circle fills from the inside, the tick draws,
+   the text gets a drawn strike. No sparks, nothing grows past the circle. ===== */
+.circle-check.on, .circle-check.burst { animation: none; }
+.circle-check.burst::before, .circle-check.burst::after { content: none; }
+.circle-check { transition: border-color .2s ease, background-color .2s ease; }
+.circle-check.on { background: var(--surface); border-color: var(--accent); box-shadow: inset 0 0 0 14px var(--accent); animation: fill-in .32s cubic-bezier(.3,.7,.2,1) both; }
+@keyframes fill-in { from { box-shadow: inset 0 0 0 0 var(--accent); } to { box-shadow: inset 0 0 0 14px var(--accent); } }
+.circle-check.on svg { position: relative; z-index: 1; }
+.circle-check.on svg path { stroke-dasharray: 24; animation: check-draw .26s ease-out .16s both; }
+.circle-check.off { animation: none; }
+/* completed reminder: brief pause filled, then the row folds away smoothly */
+.row.completing { animation: row-fold .42s cubic-bezier(.4,0,.2,1) .18s forwards; overflow: hidden; }
+@keyframes row-fold { 0% { opacity: 1; max-height: 160px; } 40% { opacity: .5; } 100% { opacity: 0; max-height: 0; padding-top: 0; padding-bottom: 0; min-height: 0; border-width: 0; } }
+.list-edit-row.checking { animation: row-fold .4s cubic-bezier(.4,0,.2,1) .22s forwards; overflow: hidden; }
+/* toast: keep the white stroke, without the ring that grew to the screen edges */
+.toast::after { content: none; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .circle-check.on { background: var(--surface); border-color: var(--matte-white); box-shadow: inset 0 0 0 14px var(--matte-white); animation-name: fill-in-w; color: #141416; } }
+:root[data-theme="dark"] .circle-check.on { background: var(--surface); border-color: var(--matte-white); box-shadow: inset 0 0 0 14px var(--matte-white); animation-name: fill-in-w; color: #141416; }
+@keyframes fill-in-w { from { box-shadow: inset 0 0 0 0 var(--matte-white); } to { box-shadow: inset 0 0 0 14px var(--matte-white); } }
