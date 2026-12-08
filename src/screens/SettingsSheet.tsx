@@ -1,0 +1,104 @@
+import { useEffect, useState } from 'react'
+import { Sheet } from '../components/Sheet'
+import { toast } from '../components/Toast'
+import { supabase } from '../supabase'
+import { getState, useStore, type SyncStatus } from '../store'
+import { enablePush, pushState, type PushState } from '../push'
+
+const syncText: Record<SyncStatus, string> = {
+  local: 'הנתונים נשמרים רק במכשיר הזה (סנכרון עוד לא הוגדר).',
+  'signed-out': 'לא מחובר. התחבר כדי לסנכרן בין הטלפון למחשב.',
+  syncing: 'מסנכרן…',
+  synced: 'מסונכרן ✓',
+  offline: 'אין חיבור. השינויים יישמרו ויסונכרנו כשיחזור האינטרנט.'
+}
+
+export function SettingsSheet({ onClose }: { onClose: () => void }) {
+  const sync = useStore((s) => s.sync)
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [userEmail, setUserEmail] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [push, setPush] = useState<PushState>(pushState())
+
+  useEffect(() => {
+    supabase?.auth.getUser().then(({ data }) => setUserEmail(data.user?.email ?? null))
+  }, [sync])
+
+  async function auth(mode: 'in' | 'up') {
+    if (!supabase) return
+    setBusy(true)
+    const { error } = mode === 'in'
+      ? await supabase.auth.signInWithPassword({ email, password })
+      : await supabase.auth.signUp({ email, password })
+    setBusy(false)
+    if (error) toast(error.message === 'Invalid login credentials' ? 'אימייל או סיסמה שגויים' : error.message)
+    else { toast(mode === 'in' ? 'התחברת' : 'החשבון נוצר'); setPassword('') }
+  }
+
+  async function turnOnPush() {
+    try { setPush(await enablePush()) } catch (e) { toast('לא הצלחתי להפעיל התראות'); console.error(e) }
+  }
+
+  function exportBackup() {
+    const { notes, reminders } = getState()
+    const blob = new Blob([JSON.stringify({ notes, reminders, exported_at: new Date().toISOString() }, null, 2)], { type: 'application/json' })
+    const a = document.createElement('a')
+    a.href = URL.createObjectURL(blob); a.download = `manotes-backup-${new Date().toISOString().slice(0, 10)}.json`; a.click()
+    URL.revokeObjectURL(a.href)
+  }
+
+  return (
+    <Sheet title="הגדרות" onClose={onClose}>
+      <section className="section">
+        <h3 className="section-label">סנכרון</h3>
+        <div className="card" style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
+          <span style={{ fontSize: 16 }}>{syncText[sync]}</span>
+          {supabase && userEmail && (
+            <>
+              <span style={{ fontSize: 15, color: 'var(--ink-2)' }}>מחובר כ־{userEmail}</span>
+              <button className="btn plain" onClick={() => supabase!.auth.signOut()}>התנתק</button>
+            </>
+          )}
+          {supabase && !userEmail && (
+            <form onSubmit={(e) => { e.preventDefault(); void auth('in') }} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+              <label className="field"><span>אימייל</span><input className="input" type="email" autoComplete="email" dir="ltr" value={email} onChange={(e) => setEmail(e.target.value)} required /></label>
+              <label className="field"><span>סיסמה</span><input className="input" type="password" autoComplete="current-password" dir="ltr" value={password} onChange={(e) => setPassword(e.target.value)} minLength={6} required /></label>
+              <div className="two">
+                <button className="btn primary" type="submit" disabled={busy}>התחבר</button>
+                <button className="btn soft" type="button" disabled={busy || !email || password.length < 6} onClick={() => void auth('up')}>צור חשבון</button>
+              </div>
+            </form>
+          )}
+        </div>
+      </section>
+
+      <section className="section">
+        <h3 className="section-label">התראות</h3>
+        <div className="card" style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 12, fontSize: 16, lineHeight: 1.55 }}>
+          {push === 'needs-install' && (
+            <div className="notice warm">כדי לקבל התראות באייפון, צריך להוסיף את האפליקציה למסך הבית: לחץ על כפתור השיתוף ב־Safari ואז "הוסף למסך הבית". אחר כך פתח אותה משם.</div>
+          )}
+          {push === 'not-configured' && <span>התראות יפעלו אחרי שנחבר את הסנכרון.</span>}
+          {push === 'unsupported' && <span>הדפדפן הזה לא תומך בהתראות.</span>}
+          {push === 'denied' && <span>ההתראות חסומות. אפשר להפעיל אותן בהגדרות הטלפון ← התראות ← MaNotes.</span>}
+          {push === 'granted' && <span>התראות פעילות ✓</span>}
+          {push === 'default' && (
+            <>
+              <span>תזכורות יגיעו כהתראה גם כשהאפליקציה סגורה.</span>
+              <button className="btn primary" disabled={!userEmail} onClick={turnOnPush}>הפעל התראות</button>
+              {!userEmail && <span style={{ fontSize: 14, color: 'var(--muted)' }}>צריך להתחבר קודם.</span>}
+            </>
+          )}
+        </div>
+      </section>
+
+      <section className="section">
+        <h3 className="section-label">גיבוי</h3>
+        <button className="btn plain" onClick={exportBackup}>הורד גיבוי (JSON)</button>
+      </section>
+
+      <p style={{ margin: 0, textAlign: 'center', fontSize: 13, color: 'var(--muted)' }}>MaNotes · גרסה 0.1</p>
+    </Sheet>
+  )
+}

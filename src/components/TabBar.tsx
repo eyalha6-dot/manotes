@@ -1,0 +1,24 @@
+import { IconBell, IconClock, IconHome, IconNote, IconWeather } from './Icons'
+
+export type Tab = 'today' | 'reminders' | 'notes' | 'clock' | 'weather'
+const tabs: { id: Tab; label: string; Icon: typeof IconHome }[] = [
+  { id: 'today', label: 'היום', Icon: IconHome },
+  { id: 'reminders', label: 'תזכורות', Icon: IconBell },
+  { id: 'notes', label: 'פתקים', Icon: IconNote },
+  { id: 'clock', label: 'שעון', Icon: IconClock },
+  { id: 'weather', label: 'תחזית', Icon: IconWeather }
+]
+
+export function TabBar({ current, onChange }: { current: Tab; onChange: (t: Tab) => void }) {
+  return (
+    <nav className="tabbar" aria-label="ניווט ראשי">
+      <div className="tabbar-inner">
+        {tabs.map(({ id, label, Icon }) => (
+          <button key={id} className="tab" aria-current={current === id ? 'page' : undefined} onClick={() => onChange(id)}>
+            <Icon />{label}
+          </button>
+        ))}
+      </div>
+    </nav>
+  )
+}

@@ -1,0 +1,76 @@
+import { useCallback, useEffect, useState } from 'react'
+import type { Note, Reminder } from './types'
+import { TabBar, type Tab } from './components/TabBar'
+import { ToastHost, toast } from './components/Toast'
+import { IconClock, IconWeather } from './components/Icons'
+import { TodayScreen } from './screens/TodayScreen'
+import { RemindersScreen } from './screens/RemindersScreen'
+import { NotesScreen } from './screens/NotesScreen'
+import { ReminderEditor, newReminder } from './screens/ReminderEditor'
+import { NoteEditor, newNote } from './screens/NoteEditor'
+import { SettingsSheet } from './screens/SettingsSheet'
+import { Placeholder } from './screens/Placeholder'
+import { getState, rollRepeating } from './store'
+import { alertTime } from './util'
+
+const TABS: Tab[] = ['today', 'reminders', 'notes', 'clock', 'weather']
+const tabFromHash = (): Tab => { const h = location.hash.slice(1) as Tab; return TABS.includes(h) ? h : 'today' }
+
+/** While the app is open, show due alerts in-app (push covers the closed state). */
+function useInAppAlerts() {
+  useEffect(() => {
+    const shown = new Set<string>()
+    const tick = () => {
+      const now = Date.now()
+      for (const r of getState().reminders) {
+        if (r.deleted || r.done) continue
+        for (const a of r.alerts) {
+          const key = `${r.id}:${a}:${r.due_at}`
+          const t = alertTime(r, a).getTime()
+          if (t <= now && t > now - 60_000 && !shown.has(key)) { shown.add(key); toast(`⏰ ${r.title}`) }
+        }
+      }
+      rollRepeating()
+    }
+    tick()
+    const id = setInterval(tick, 15_000)
+    return () => clearInterval(id)
+  }, [])
+}
+
+export function App() {
+  const [tab, setTab] = useState<Tab>(tabFromHash)
+  const [reminder, setReminder] = useState<Reminder | null>(null)
+  const [note, setNote] = useState<Note | null>(null)
+  const [settings, setSettings] = useState(false)
+  useInAppAlerts()
+
+  useEffect(() => {
+    const onHash = () => setTab(tabFromHash())
+    window.addEventListener('hashchange', onHash)
+    return () => window.removeEventListener('hashchange', onHash)
+  }, [])
+  const go = (t: Tab) => { location.hash = t === 'today' ? '' : t; setTab(t); window.scrollTo(0, 0) }
+
+  const closeReminder = useCallback(() => setReminder(null), [])
+  const closeNote = useCallback(() => setNote(null), [])
+  const closeSettings = useCallback(() => setSettings(false), [])
+
+  return (
+    <>
+      <main className="app">
+        {tab === 'today' && <TodayScreen onNewReminder={() => setReminder(newReminder())} onNewNote={(k) => setNote(newNote(k))}
+          onOpenReminder={setReminder} onOpenNote={setNote} onSettings={() => setSettings(true)} goto={go} />}
+        {tab === 'reminders' && <RemindersScreen onNew={() => setReminder(newReminder())} onOpen={setReminder} />}
+        {tab === 'notes' && <NotesScreen onNew={(k) => setNote(newNote(k))} onOpen={setNote} />}
+        {tab === 'clock' && <Placeholder title="שעון" icon={<IconClock size={48} />} text="טיימרים, סטופר ושעון עולמי יגיעו בשלב 2." />}
+        {tab === 'weather' && <Placeholder title="תחזית" icon={<IconWeather size={48} />} text="תחזית לפי שעה ולשבוע יגיעו בשלב 2." />}
+      </main>
+      <TabBar current={tab} onChange={go} />
+      {reminder && <ReminderEditor key={reminder.id} reminder={reminder} onClose={closeReminder} />}
+      {note && <NoteEditor key={note.id} note={note} onClose={closeNote} />}
+      {settings && <SettingsSheet onClose={closeSettings} />}
+      <ToastHost />
+    </>
+  )
+}
