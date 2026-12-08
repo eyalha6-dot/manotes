@@ -44,7 +44,7 @@ export function Page({ label, onBack, leaving, top, children, toolbar }: {
     if (!d || !el) return
     const t = e.touches[0]
     const dx = d.x - t.clientX
-    if (!d.active) { if (Math.abs(t.clientY - d.y) > 12) { drag.current = null; return } if (dx < 8) return; d.active = true; el.style.transition = 'none' }
+    if (!d.active) { if (Math.abs(t.clientY - d.y) > 12) { drag.current = null; return } if (dx < 8) return; d.active = true; el.style.transition = 'none'; el.style.animation = 'none' }
     d.dx = Math.max(0, dx)
     el.style.transform = `translateX(${-d.dx}px)`
   }
@@ -53,7 +53,7 @@ export function Page({ label, onBack, leaving, top, children, toolbar }: {
     drag.current = null
     if (!d?.active || !el) return
     el.style.transition = ''
-    if (d.dx > window.innerWidth * 0.3) { el.style.transform = `translateX(${-d.dx}px)`; backRef.current() } else el.style.transform = ''
+    if (d.dx > window.innerWidth * 0.3) { el.style.setProperty('--drag-x', `${-d.dx}px`); el.style.transform = ''; el.style.animation = ''; backRef.current() } else { el.style.transition = 'transform .3s cubic-bezier(.32,.72,0,1)'; el.style.transform = '' }
   }
 
   return (

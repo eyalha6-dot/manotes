@@ -65,6 +65,7 @@ export function Sheet({ title, onClose, children, actions, full, leaving: leavin
       if (dy < 6) { if (dy < -6) drag.current = null; return }
       d.active = true
       el.style.transition = 'none'
+      el.style.animation = 'none' // so the inline drag transform isn't overridden by the open animation
     }
     d.dy = Math.max(0, dy)
     el.style.transform = `translateY(${d.dy}px)`
@@ -79,11 +80,17 @@ export function Sheet({ title, onClose, children, actions, full, leaving: leavin
     el.style.transition = ''
     const bd = el.previousElementSibling as HTMLElement | null
     if (d.dy > 110 || v > 0.6) {
-      el.style.transform = `translateY(${d.dy}px)`
+      // the exit animation continues from where the finger let go
+      el.style.setProperty('--drag-y', `${d.dy}px`)
+      el.style.transform = ''
+      el.style.animation = ''
+      if (bd) { bd.style.setProperty('--bd-o', bd.style.opacity || '1'); bd.style.opacity = '' }
       closeRef.current()
     } else {
+      el.style.transition = 'transform .3s cubic-bezier(.32,.72,0,1)'
       el.style.transform = ''
-      if (bd) bd.style.opacity = ''
+      // keep animation 'none' so the snap-back transition is visible
+      if (bd) { bd.style.transition = 'opacity .3s ease'; bd.style.opacity = '' }
     }
   }
 

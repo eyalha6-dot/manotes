@@ -87,13 +87,12 @@ button { cursor: pointer; }
 /* sheet */
 html.sheet-open, html.sheet-open body { overflow: hidden; }
 .backdrop { position: fixed; inset: 0; background: rgba(16,18,24,.38); z-index: 20; animation: fade .28s ease both; transition: opacity .24s ease; -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px); }
-.backdrop.leaving { opacity: 0 !important; }
 .sheet { overscroll-behavior: contain; -webkit-overflow-scrolling: touch; position: fixed; left: 0; right: 0; bottom: 0; z-index: 21; max-width: 720px; margin: 0 auto;
   max-height: calc(100dvh - var(--safe-top) - 24px); overflow-y: auto; background: var(--bg); border-radius: 30px 30px 0 0;
   padding: 0 20px calc(var(--safe-bottom) + 24px); display: flex; flex-direction: column;
   box-shadow: 0 -10px 40px rgba(16,18,24,.18); animation: sheet-in .42s cubic-bezier(.32,.72,0,1) both;
   transition: transform .24s cubic-bezier(.4,0,1,1); outline: none; }
-.sheet.leaving { transform: translateY(105%) !important; transition: transform .24s cubic-bezier(.4,0,1,1); }
+
 .sheet.full { top: calc(var(--safe-top) + 12px); max-height: none; }
 @keyframes sheet-in { from { transform: translateY(100%); } to { transform: none; } }
 .sheet-grab { position: sticky; top: 0; z-index: 2; background: var(--bg); margin: 0 -20px; padding: 0 20px; touch-action: none; cursor: grab; }
@@ -344,7 +343,7 @@ textarea.input { height: auto; min-height: 220px; padding: 14px 16px; line-heigh
 /* ===== full-screen page (note editor), Apple Notes style ===== */
 .page { position: fixed; inset: 0; z-index: 25; background: var(--bg); display: flex; flex-direction: column; overflow-y: auto; overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch; animation: page-in .44s var(--spring) both; transition: transform .26s cubic-bezier(.4,0,1,1); box-shadow: 0 0 40px rgba(0,0,0,.18); --kb: 0px; }
-.page.leaving { transform: translateX(-100%) !important; }
+
 @keyframes page-in { from { transform: translateX(-100%); } to { transform: none; } }
 .page-top { position: sticky; top: 0; z-index: 3; display: flex; align-items: center; justify-content: space-between; padding: calc(var(--safe-top) + 8px) 16px 8px;
   background: linear-gradient(var(--bg) 70%, transparent); }
@@ -497,13 +496,6 @@ textarea.input { height: auto; min-height: 220px; padding: 14px 16px; line-heigh
 :root[data-theme="dark"] .toast-undo { background: rgba(0,0,0,.07); color: #3A4D9C; } :root[data-theme="dark"] .toast-icon.undo { background: #E2E2DE; color: #3A4D9C; }
 :root[data-theme="dark"] .toast-icon.emoji { background: rgba(0,0,0,.06); }
 
-/* Reduce Motion (iOS setting): keep clean animations, but as fades instead of big slides. */
-@media (prefers-reduced-motion: reduce) {
-  .sheet { animation: rm-fade .28s ease both; } .sheet.leaving { transform: none !important; opacity: 0; transition: opacity .22s ease; }
-  .page { animation: rm-fade .28s ease both; } .page.leaving { transform: none !important; opacity: 0; transition: opacity .22s ease; }
-  .toast { animation: rm-fade .3s ease both; } .toast.leaving { animation: rm-out .22s ease both; }
-  .screen-in > * { animation: rm-fade .3s ease both; }
-}
 @keyframes rm-fade { from { opacity: 0; transform: scale(.985); } }
 @keyframes rm-out { to { opacity: 0; } }
 
@@ -630,3 +622,18 @@ textarea.input { height: auto; min-height: 220px; padding: 14px 16px; line-heigh
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .circle-check.on { background: var(--surface); border-color: var(--matte-white); box-shadow: inset 0 0 0 14px var(--matte-white); animation-name: fill-in-w; color: #141416; } }
 :root[data-theme="dark"] .circle-check.on { background: var(--surface); border-color: var(--matte-white); box-shadow: inset 0 0 0 14px var(--matte-white); animation-name: fill-in-w; color: #141416; }
 @keyframes fill-in-w { from { box-shadow: inset 0 0 0 0 var(--matte-white); } to { box-shadow: inset 0 0 0 14px var(--matte-white); } }
+
+/* ===== sheet / page / backdrop exits as real animations (v2) =====
+   Exits used CSS transitions, which iOS skipped while the open animation still "held" the element,
+   so Settings vanished instantly on close. Keyframes run every time. Same motion with Reduce Motion on
+   (Eyal wants the animations). */
+.sheet { transition: none; animation: sheet-in .46s cubic-bezier(.32,.72,0,1) both; will-change: transform; }
+.sheet.leaving { animation: sheet-out .28s cubic-bezier(.4,0,.9,.6) forwards; }
+@keyframes sheet-out { from { transform: translateY(var(--drag-y, 0px)); } to { transform: translateY(105%); } }
+.backdrop { transition: none; animation: fade .3s ease both; }
+.backdrop.leaving { animation: fade-out .28s ease forwards; }
+@keyframes fade-out { from { opacity: var(--bd-o, 1); } to { opacity: 0; } }
+.page { transition: none; will-change: transform; }
+.page.leaving { animation: page-out .3s cubic-bezier(.4,0,.9,.6) forwards; }
+@keyframes page-out { from { transform: translateX(var(--drag-x, 0px)); } to { transform: translateX(-100%); } }
+.toast.leaving { animation: toast-up .26s cubic-bezier(.4,0,1,1) both; }
