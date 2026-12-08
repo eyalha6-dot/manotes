@@ -25,7 +25,8 @@ export function TodayScreen({ onNewReminder, onNewNote, onOpenReminder, onOpenNo
   const lists = notes.filter((n) => !n.deleted && n.kind === 'list')
   const list = lists.sort((a, b) => Number(b.pinned) - Number(a.pinned) || b.updated_at.localeCompare(a.updated_at))[0]
   const listSaved = useJustSaved(list?.id ?? '')
-  const listItems = list ? [...list.items.filter((i) => !i.done), ...list.items.filter((i) => i.done)].slice(0, 6) : []
+  // Natural order: items don't jump around when checked here.
+  const listItems = list ? list.items.slice(0, 6) : []
 
   return (
     <>
@@ -68,21 +69,19 @@ export function TodayScreen({ onNewReminder, onNewNote, onOpenReminder, onOpenNo
             {listItems.map((i) => {
               const anim = checking.includes(i.id)
               const toggle = () => {
-                if (anim) return
-                if (i.done) { saveNote({ ...list, items: list.items.map((x) => (x.id === i.id ? { ...x, done: false } : x)) }); return }
-                setChecking((c) => [...c, i.id]); navigator.vibrate?.(8)
-                setTimeout(() => {
-                  setChecking((c) => c.filter((x) => x !== i.id))
-                  const cur = getState().notes.find((n) => n.id === list.id)
-                  if (cur) saveNote({ ...cur, items: cur.items.map((x) => (x.id === i.id ? { ...x, done: true } : x)) })
-                }, 520)
+                const cur = getState().notes.find((n) => n.id === list.id)
+                if (!cur) return
+                const nowDone = !i.done
+                if (nowDone) { navigator.vibrate?.(8); setChecking((c) => [...c, i.id]); setTimeout(() => setChecking((c) => c.filter((x) => x !== i.id)), 700) }
+                else setChecking((c) => c.filter((x) => x !== i.id))
+                saveNote({ ...cur, items: cur.items.map((x) => (x.id === i.id ? { ...x, done: nowDone } : x)) }, { quiet: true })
               }
               return (
-                <div key={i.id} className={`list-edit-row${anim ? ' checking' : ''}${i.done ? ' done' : ''}`} style={{ minHeight: 48 }}>
-                  <button className={`circle-check${i.done || anim ? ' on' : ''}${anim ? ' burst' : ''}`} aria-label={i.done ? `בטל סימון: ${i.text}` : `סמן: ${i.text}`} onClick={toggle}>
-                    {(i.done || anim) && <IconCheck size={16} />}
+                <div key={i.id} className={`list-edit-row today-item${anim ? ' just-checked' : ''}${i.done ? ' done' : ''}`} style={{ minHeight: 48 }}>
+                  <button className={`circle-check${i.done ? ' on' : ' off'}${anim ? ' burst' : ''}`} aria-label={i.done ? `בטל סימון: ${i.text}` : `סמן: ${i.text}`} onClick={toggle}>
+                    {i.done && <IconCheck size={16} />}
                   </button>
-                  <span className="item-text" style={{ fontSize: 17, marginInlineEnd: 'auto', color: i.done ? 'var(--muted)' : undefined, textDecoration: i.done ? 'line-through' : undefined }}>{i.text}</span>
+                  <span className="item-text" style={{ fontSize: 17, marginInlineEnd: 'auto', color: i.done ? 'var(--muted)' : undefined, textDecoration: i.done && !anim ? 'line-through' : undefined }}>{i.text}</span>
                 </div>
               )
             })}

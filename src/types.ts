@@ -22,6 +22,8 @@ export interface Reminder {
   id: string
   /** 'timer' rows are running clock timers: hidden from reminder lists, used so push can ring them. */
   kind?: 'reminder' | 'timer'
+  /** IANA zone of the device that saved it (server uses it for evening-before and repeats). */
+  tz?: string | null
   title: string
   due_at: string
   repeat: Repeat

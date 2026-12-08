@@ -48,8 +48,10 @@ function upsertLocal<T extends { id: string }>(table: Table, row: T, markDirty: 
 
 // ---- public mutations -------------------------------------------------------
 
-export function saveNote(n: Note) { upsertLocal('notes', { ...n, updated_at: nowIso() }, true); markSaved(n.id); scheduleSync() }
-export function saveReminder(r: Reminder) { upsertLocal('reminders', { ...r, updated_at: nowIso() }, true); markSaved(r.id); scheduleSync() }
+/** quiet: skip the white "saved" stroke (used for quick checks, where the check has its own animation). */
+export function saveNote(n: Note, opts?: { quiet?: boolean }) { upsertLocal('notes', { ...n, updated_at: nowIso() }, true); if (!opts?.quiet) markSaved(n.id); scheduleSync() }
+const deviceTz = (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone } catch { return null } })()
+export function saveReminder(r: Reminder) { upsertLocal('reminders', { ...r, tz: deviceTz ?? r.tz ?? null, updated_at: nowIso() }, true); markSaved(r.id); scheduleSync() }
 
 /** Drives the white "saved" stroke effect on the item that was just written. */
 let savedSeq = 0

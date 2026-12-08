@@ -31,55 +31,61 @@ const GRACE_MS = 15 * 60_000 // don't send alerts older than this (e.g. after do
 type Reminder = {
   id: string; user_id: string; title: string; due_at: string
   repeat: 'none' | 'daily' | 'weekly' | 'monthly'
-  alerts: number[]; notified: number[]
+  alerts: number[]; notified: number[]; tz?: string | null
 }
 
-const TZ = Deno.env.get('APP_TIMEZONE') ?? 'Asia/Jerusalem'
+// Default zone for rows saved before the app started storing each reminder's own zone.
+const TZ = Deno.env.get('APP_TIMEZONE') ?? 'Europe/Paris'
 
-// Offset (ms) of TZ from UTC at the given instant.
-function tzOffset(at: Date): number {
+function validTz(tz?: string | null): string | null {
+  if (!tz) return null
+  try { new Intl.DateTimeFormat('en-US', { timeZone: tz }); return tz } catch { return null }
+}
+
+// Offset (ms) of the zone from UTC at the given instant.
+function tzOffset(at: Date, tz: string): number {
   const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', {
-    timeZone: TZ, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric',
+    timeZone: tz, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric',
     hour: 'numeric', minute: 'numeric', second: 'numeric'
   }).formatToParts(at).map((x) => [x.type, Number(x.value)]))
   return Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second) - Math.floor(at.getTime() / 1000) * 1000
 }
 
 // Repeats keep the same wall-clock time in TZ across DST changes.
-function nextOccurrence(due: Date, repeat: Reminder['repeat'], after: Date): Date {
+function nextOccurrence(due: Date, repeat: Reminder['repeat'], after: Date, tz: string): Date {
   let d = new Date(due)
   while (d <= after) {
-    const wall = new Date(d.getTime() + tzOffset(d))
+    const wall = new Date(d.getTime() + tzOffset(d, tz))
     if (repeat === 'daily') wall.setUTCDate(wall.getUTCDate() + 1)
     else if (repeat === 'weekly') wall.setUTCDate(wall.getUTCDate() + 7)
     else if (repeat === 'monthly') wall.setUTCMonth(wall.getUTCMonth() + 1)
     else break
-    const guess = new Date(wall.getTime() - tzOffset(wall))
-    d = new Date(wall.getTime() - tzOffset(guess))
+    const guess = new Date(wall.getTime() - tzOffset(wall, tz))
+    d = new Date(wall.getTime() - tzOffset(guess, tz))
   }
   return d
 }
 
 // Alert offsets are minutes before due_at; -1 means "the evening before at 20:00".
-function fireTime(due: Date, offset: number): number {
+function fireTime(due: Date, offset: number, tz: string): number {
   if (offset === -1) {
-    const wall = new Date(due.getTime() + tzOffset(due))
+    const wall = new Date(due.getTime() + tzOffset(due, tz))
     wall.setUTCDate(wall.getUTCDate() - 1)
     wall.setUTCHours(20, 0, 0, 0)
-    const guess = new Date(wall.getTime() - tzOffset(wall))
-    return wall.getTime() - tzOffset(guess)
+    const guess = new Date(wall.getTime() - tzOffset(wall, tz))
+    return wall.getTime() - tzOffset(guess, tz)
   }
   return due.getTime() - offset * 60_000
 }
 
-function alertBody(offset: number, due: Date): string {
-  const time = due.toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit', timeZone: TZ })
+function alertBody(offset: number, due: Date, tz: string): string {
+  const time = due.toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit', timeZone: tz })
   if (offset === -1) return `מחר · ${time}`
   if (offset === 0) return `עכשיו · ${time}`
   if (offset < 60) return `בעוד ${offset} דקות · ${time}`
   if (offset === 60) return `בעוד שעה · ${time}`
   if (offset < 1440) return `בעוד ${Math.round(offset / 60)} שעות · ${time}`
-  const date = due.toLocaleDateString('he-IL', { weekday: 'long', day: 'numeric', month: 'long', timeZone: TZ })
+  const date = due.toLocaleDateString('he-IL', { weekday: 'long', day: 'numeric', month: 'long', timeZone: tz })
   return `${date} · ${time}`
 }
 
@@ -98,7 +104,7 @@ Deno.serve(async (req) => {
 
   const { data: reminders, error } = await db
     .from('reminders')
-    .select('id,user_id,title,due_at,repeat,alerts,notified,kind')
+    .select('id,user_id,title,due_at,repeat,alerts,notified,kind,tz')
     .eq('done', false).eq('deleted', false)
     .lte('due_at', horizon.toISOString())
   if (error) return new Response(error.message, { status: 500 })
@@ -115,15 +121,16 @@ Deno.serve(async (req) => {
   let sent = 0
   for (const r of (reminders ?? []) as Reminder[]) {
     const due = new Date(r.due_at)
+    const tz = validTz(r.tz) ?? TZ
     const notified = new Set(r.notified ?? [])
     for (const offset of r.alerts ?? [0]) {
       if (notified.has(offset)) continue
-      const fire = fireTime(due, offset)
+      const fire = fireTime(due, offset, tz)
       if (fire > now.getTime() || fire < now.getTime() - GRACE_MS) continue
       const isTimer = (r as { kind?: string }).kind === 'timer'
       const payload = JSON.stringify(isTimer
         ? { title: `⏱ ${r.title}`, body: 'הטיימר הסתיים', tag: `${r.id}:${offset}`, url: './#clock' }
-        : { title: r.title, body: alertBody(offset, due), tag: `${r.id}:${offset}`, url: './#reminders' })
+        : { title: r.title, body: alertBody(offset, due, tz), tag: `${r.id}:${offset}`, url: './#reminders' })
       for (const s of await subsFor(r.user_id)) {
         try {
           await webpush.sendNotification(s.subscription, payload, { TTL: 3600, urgency: 'high' })
@@ -138,7 +145,7 @@ Deno.serve(async (req) => {
 
     const update: Record<string, unknown> = { notified: [...notified] }
     if (due < now && r.repeat !== 'none') {
-      update.due_at = nextOccurrence(due, r.repeat, now).toISOString()
+      update.due_at = nextOccurrence(due, r.repeat, now, tz).toISOString()
       update.notified = []
       update.updated_at = now.toISOString()
     }
