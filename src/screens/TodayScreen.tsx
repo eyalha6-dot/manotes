@@ -28,7 +28,7 @@ export function TodayScreen({ onNewReminder, onNewNote, onOpenReminder, onOpenNo
           <h1 style={{ fontSize: 30 }}>{greeting(now)}</h1>
         </div>
         <button className="avatar-btn" aria-label="הגדרות וחשבון" onClick={onSettings}>
-          <img src={`${import.meta.env.BASE_URL}avatar.png`} alt="" />
+          <img src={`${import.meta.env.BASE_URL}avatar-v2.png`} alt="" />
           {sync === 'signed-out' && <span aria-hidden="true" style={{ position: 'absolute', top: 8, left: 8, width: 10, height: 10, borderRadius: 5, background: '#FFB547' }} />}
         </button>
       </header>

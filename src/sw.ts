@@ -17,8 +17,8 @@ self.addEventListener('push', (event) => {
   event.waitUntil(self.registration.showNotification(data.title ?? 'MaNotes', {
     body: data.body,
     tag: data.tag,
-    icon: 'icon-192.png',
-    badge: 'icon-192.png',
+    icon: 'icon-v2-192.png',
+    badge: 'icon-v2-192.png',
     data: { url: data.url ?? './' }
   }))
 })
