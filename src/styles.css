@@ -747,3 +747,9 @@ html body .tabbar .tab:focus-visible { outline: 2px solid var(--accent); outline
 :root[data-theme="dark"] .tab-ind { background: var(--matte-white); }
 :root[data-theme="dark"] html body .tabbar .tab[aria-current="page"], :root[data-theme="dark"] body .tabbar .tab[aria-current="page"] { color: #141416; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .tab-ind { background: var(--matte-white); } :root:not([data-theme="light"]) body .tabbar .tab[aria-current="page"] { color: #141416; } }
+/* map: keep Windy's timeline above the home indicator, with a Hebrew explainer under it */
+
+.wm-help { position: absolute; z-index: 4; left: 10px; right: 10px; bottom: calc(var(--safe-bottom) + 6px); border-radius: 22px; padding: 10px 16px; display: flex; flex-direction: column; justify-content: center; gap: 5px; color: var(--ink); animation: rise .35s var(--spring) both; }
+.wm-help-main { margin: 0; font-size: 14px; font-weight: 700; line-height: 1.35; }
+.wm-help-how { margin: 0; display: flex; gap: 6px 12px; flex-wrap: wrap; font-size: 12px; font-weight: 600; color: var(--muted); }
+.wm-help-how span + span::before { content: "·"; margin-inline-end: 12px; }
