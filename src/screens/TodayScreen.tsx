@@ -1,7 +1,7 @@
 import type { Note, Reminder } from '../types'
-import { IconBell, IconCheck, IconList, IconNote, IconUser } from '../components/Icons'
-import { saveNote, useStore } from '../store'
-import { fmtFullDate, greeting } from '../util'
+import { IconBell, IconCheck, IconList, IconNote } from '../components/Icons'
+import { saveNote, useJustSaved, useStore } from '../store'
+import { fmtFullDate, greeting, savedClass } from '../util'
 import { ReminderRow } from './ReminderRow'
 
 export function TodayScreen({ onNewReminder, onNewNote, onOpenReminder, onOpenNote, onSettings, goto }: {
@@ -17,6 +17,7 @@ export function TodayScreen({ onNewReminder, onNewNote, onOpenReminder, onOpenNo
   const upcoming = reminders.filter((r) => !r.deleted && !r.done).sort((a, b) => a.due_at.localeCompare(b.due_at)).slice(0, 3)
   const lists = notes.filter((n) => !n.deleted && n.kind === 'list')
   const list = lists.sort((a, b) => Number(b.pinned) - Number(a.pinned) || b.updated_at.localeCompare(a.updated_at))[0]
+  const listSaved = useJustSaved(list?.id ?? '')
   const listItems = list ? [...list.items.filter((i) => !i.done), ...list.items.filter((i) => i.done)].slice(0, 6) : []
 
   return (
@@ -26,8 +27,8 @@ export function TodayScreen({ onNewReminder, onNewNote, onOpenReminder, onOpenNo
           <span className="eyebrow">{fmtFullDate(now)}</span>
           <h1 style={{ fontSize: 30 }}>{greeting(now)}</h1>
         </div>
-        <button className="icon-btn dark" aria-label="הגדרות וחשבון" onClick={onSettings} style={{ position: 'relative' }}>
-          <IconUser />
+        <button className="avatar-btn" aria-label="הגדרות וחשבון" onClick={onSettings}>
+          <img src={`${import.meta.env.BASE_URL}avatar.png`} alt="" />
           {sync === 'signed-out' && <span aria-hidden="true" style={{ position: 'absolute', top: 8, left: 8, width: 10, height: 10, borderRadius: 5, background: '#FFB547' }} />}
         </button>
       </header>
@@ -51,7 +52,7 @@ export function TodayScreen({ onNewReminder, onNewNote, onOpenReminder, onOpenNo
             <h2>{list.title || 'רשימה'}</h2>
             <button className="link" onClick={() => onOpenNote(list)}>{list.items.filter((i) => i.done).length} מתוך {list.items.length}</button>
           </div>
-          <div className="card list" style={{ padding: '4px 0' }}>
+          <div className={`card list${savedClass(listSaved)}`} style={{ padding: '4px 0' }}>
             {listItems.length === 0 && <button className="row-main empty" onClick={() => onOpenNote(list)}>הרשימה ריקה. לחץ להוספה.</button>}
             {listItems.map((i) => (
               <div key={i.id} className="list-edit-row" style={{ minHeight: 48 }}>

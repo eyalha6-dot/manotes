@@ -5,7 +5,7 @@ import { supabase } from './supabase'
 import { nextOccurrence, nowIso } from './util'
 
 type Table = 'notes' | 'reminders'
-interface State { notes: Note[]; reminders: Reminder[]; sync: SyncStatus }
+interface State { notes: Note[]; reminders: Reminder[]; sync: SyncStatus; saved: { id: string; at: number; seq: number } | null }
 export type SyncStatus = 'local' | 'signed-out' | 'syncing' | 'synced' | 'offline'
 
 const KEY = 'manotes:data:v1'
@@ -19,7 +19,7 @@ function load(): Pick<State, 'notes' | 'reminders'> {
   return { notes: [], reminders: [] }
 }
 
-let state: State = { ...load(), sync: supabase ? 'signed-out' : 'local' }
+let state: State = { ...load(), sync: supabase ? 'signed-out' : 'local', saved: null }
 let dirty: Record<Table, string[]> = (() => {
   try { return JSON.parse(localStorage.getItem(DIRTY_KEY) ?? '') } catch { return { notes: [], reminders: [] } }
 })()
@@ -48,8 +48,15 @@ function upsertLocal<T extends { id: string }>(table: Table, row: T, markDirty: 
 
 // ---- public mutations -------------------------------------------------------
 
-export function saveNote(n: Note) { upsertLocal('notes', { ...n, updated_at: nowIso() }, true); scheduleSync() }
-export function saveReminder(r: Reminder) { upsertLocal('reminders', { ...r, updated_at: nowIso() }, true); scheduleSync() }
+export function saveNote(n: Note) { upsertLocal('notes', { ...n, updated_at: nowIso() }, true); markSaved(n.id); scheduleSync() }
+export function saveReminder(r: Reminder) { upsertLocal('reminders', { ...r, updated_at: nowIso() }, true); markSaved(r.id); scheduleSync() }
+
+/** Drives the white "saved" stroke effect on the item that was just written. */
+let savedSeq = 0
+function markSaved(id: string) { state = { ...state, saved: { id, at: Date.now(), seq: ++savedSeq } }; emit() }
+export function useJustSaved(id: string): number | null {
+  return useStore((s) => (s.saved && s.saved.id === id && Date.now() - s.saved.at < 2000 ? s.saved.seq : null))
+}
 
 export function deleteNote(id: string) {
   const n = state.notes.find((x) => x.id === id)

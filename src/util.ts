@@ -80,3 +80,6 @@ export function fromInputs(date: string, time: string): Date {
   const [hh, mm] = time.split(':').map(Number)
   return new Date(y, m - 1, d, hh, mm, 0, 0)
 }
+
+/** CSS class for the white "saved" stroke; alternates so back-to-back saves restart the animation. */
+export const savedClass = (at: number | null) => (at ? (at % 2 ? ' just-saved' : ' just-saved alt') : '')

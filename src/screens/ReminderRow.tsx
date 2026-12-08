@@ -1,11 +1,12 @@
 import type { Reminder } from '../types'
 import { IconCheck, IconRepeat } from '../components/Icons'
 import { toast } from '../components/Toast'
-import { completeReminder, saveReminder } from '../store'
-import { alertLabel, fmtTime, relDay, repeatLabel, untilLabel } from '../util'
+import { completeReminder, saveReminder, useJustSaved } from '../store'
+import { alertLabel, fmtTime, relDay, repeatLabel, untilLabel, savedClass } from '../util'
 
 export function ReminderRow({ r, onOpen, showDay = true }: { r: Reminder; onOpen: () => void; showDay?: boolean }) {
   const due = new Date(r.due_at)
+  const saved = useJustSaved(r.id)
   const overdue = !r.done && due.getTime() < Date.now()
   const until = untilLabel(due)
   const sub = [showDay ? relDay(due) : null, fmtTime(due), r.repeat !== 'none' ? repeatLabel[r.repeat] : null].filter(Boolean).join(' · ')
@@ -18,7 +19,7 @@ export function ReminderRow({ r, onOpen, showDay = true }: { r: Reminder; onOpen
   }
 
   return (
-    <div className="row">
+    <div className={`row${savedClass(saved)}`}>
       <button className={`circle-check${r.done ? ' on' : ''}`} aria-label={r.done ? `בטל סימון: ${r.title}` : `סמן כבוצע: ${r.title}`} onClick={toggle}>
         {r.done && <IconCheck size={16} />}
       </button>

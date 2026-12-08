@@ -1,15 +1,17 @@
 import { useState } from 'react'
 import type { Note } from '../types'
 import { IconCheck, IconList, IconNote, IconPin, IconPlus, IconSearch } from '../components/Icons'
-import { useStore } from '../store'
+import { useJustSaved, useStore } from '../store'
+import { savedClass } from '../util'
 
 type Filter = 'all' | 'list' | 'note' | 'pinned'
 
 export function NoteCard({ n, onOpen }: { n: Note; onOpen: () => void }) {
   const doneCount = n.items.filter((i) => i.done).length
+  const saved = useJustSaved(n.id)
   const shown = [...n.items.filter((i) => !i.done), ...n.items.filter((i) => i.done)].slice(0, 5)
   return (
-    <button className="note-card" style={{ background: `var(--c-${n.color})` }} onClick={onOpen}>
+    <button className={`note-card${savedClass(saved)}`} style={{ background: `var(--c-${n.color})` }} onClick={onOpen}>
       <h3><span>{n.title || (n.kind === 'list' ? 'רשימה' : 'פתק')}</span>{n.pinned && <span style={{ color: 'var(--accent)' }}><IconPin filled size={18} aria-hidden={false} role="img" aria-label="מוצמד" /></span>}</h3>
       {n.kind === 'note' ? (n.body && <p>{n.body}</p>) : (
         <>

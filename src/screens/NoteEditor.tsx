@@ -3,8 +3,8 @@ import type { ListItem, Note, NoteColor } from '../types'
 import { Sheet } from '../components/Sheet'
 import { IconCheck, IconClose, IconPin, IconTrash } from '../components/Icons'
 import { toast } from '../components/Toast'
-import { deleteNote, getState, saveNote } from '../store'
-import { nowIso, uid } from '../util'
+import { deleteNote, getState, saveNote, useJustSaved } from '../store'
+import { nowIso, uid, savedClass } from '../util'
 
 export const COLORS: { id: NoteColor; label: string }[] = [
   { id: 'white', label: 'לבן' }, { id: 'green', label: 'ירוק' }, { id: 'amber', label: 'כתום' },
@@ -20,6 +20,7 @@ export function NoteEditor({ note: initial, onClose }: { note: Note; onClose: ()
   const [note, setNote] = useState<Note>(initial)
   const [newItem, setNewItem] = useState('')
   const focusId = useRef<string | null>(null)
+  const savedAt = useJustSaved(initial.id)
   const empty = !note.title.trim() && !note.body.trim() && note.items.length === 0
 
   // autosave (debounced) so nothing is lost
@@ -59,7 +60,7 @@ export function NoteEditor({ note: initial, onClose }: { note: Note; onClose: ()
       actions={<button className="icon-btn ghost" aria-label={note.pinned ? 'בטל הצמדה' : 'הצמד למעלה'} aria-pressed={note.pinned} onClick={() => patch({ pinned: !note.pinned })} style={{ color: note.pinned ? 'var(--accent)' : undefined }}><IconPin filled={note.pinned} /></button>}>
       <label className="field">
         <span className="sr-only">כותרת</span>
-        <input className="input big" value={note.title} onChange={(e) => patch({ title: e.target.value })} placeholder="כותרת" autoFocus={isNew} />
+        <input className={`input big${savedClass(savedAt)}`} value={note.title} onChange={(e) => patch({ title: e.target.value })} placeholder="כותרת" autoFocus={isNew} />
       </label>
 
       {note.kind === 'note' ? (

@@ -17,7 +17,7 @@ export function ToastHost() {
   return (
     <div aria-live="polite">
       {msg && (
-        <div className="toast" role="status">
+        <div className="toast" role="status" key={msg.id}>
           <span>{msg.text}</span>
           {msg.undo && <button onClick={() => { msg.undo!(); setMsg(null) }}>ביטול</button>}
         </div>
