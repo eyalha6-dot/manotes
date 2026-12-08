@@ -189,12 +189,18 @@ export function advice(f: Forecast, now = new Date()): string | null {
     return `גשם צפוי ${when} (${rainy.pop}%). כדאי מטריה.`
   }
   const t = f.daily[1]
-  if (t && f.daily[0] && t.max - f.daily[0].max >= 5) return `מחר יהיה חם יותר, עד ${Math.round(t.max)}°.`
-  if (t && f.daily[0] && f.daily[0].max - t.max >= 5) return `מחר יהיה קר יותר, עד ${Math.round(t.max)}°. כדאי משהו חם.`
+  if (t && f.daily[0] && t.max - f.daily[0].max >= 5) return `מחר יהיה חם יותר, עד ${deg(t.max)}.`
+  if (t && f.daily[0] && f.daily[0].max - t.max >= 5) return `מחר יהיה קר יותר, עד ${deg(t.max)}. כדאי משהו חם.`
   return null
 }
 
 export function localHourKey(d: Date, tz: string): string {
   const p = Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', hourCycle: 'h23' }).formatToParts(d).map((x) => [x.type, x.value]))
   return `${p.year}-${p.month}-${p.day}T${p.hour}:00`
+}
+
+/** Temperature for display, kept left-to-right so "-5°" never flips to "5°-" in Hebrew text. */
+export function deg(n: number): string {
+  const v = Math.round(n)
+  return `\u2066${v === 0 ? 0 : v < 0 ? `\u2212${-v}` : v}°\u2069`
 }

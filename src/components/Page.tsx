@@ -19,8 +19,8 @@ export function useKeyboardInset(ref: React.RefObject<HTMLElement | null>) {
  * Full-screen page that slides in like an iOS push. Swipe from the right edge (RTL "back")
  * to close. `leaving` + `onBack` come from useSheetDismiss.
  */
-export function Page({ label, onBack, leaving, top, children, toolbar }: {
-  label: string; onBack: () => void; leaving: boolean; top: ReactNode; children: ReactNode; toolbar?: ReactNode
+export function Page({ label, onBack, leaving, top, children, toolbar, className }: {
+  className?: string; label: string; onBack: () => void; leaving: boolean; top: ReactNode; children: ReactNode; toolbar?: ReactNode
 }) {
   const ref = useRef<HTMLDivElement>(null)
   const backRef = useRef(onBack); backRef.current = onBack
@@ -57,7 +57,7 @@ export function Page({ label, onBack, leaving, top, children, toolbar }: {
   }
 
   return (
-    <div ref={ref} className={`page${leaving ? ' leaving' : ''}`} role="dialog" aria-modal="true" aria-label={label}
+    <div ref={ref} className={`page${className ? ` ${className}` : ''}${leaving ? ' leaving' : ''}`} role="dialog" aria-modal="true" aria-label={label}
       onTouchStart={onTouchStart} onTouchMove={onTouchMove} onTouchEnd={onTouchEnd} onTouchCancel={onTouchEnd}>
       <div className="page-top">{top}</div>
       <div className="page-body">{children}</div>

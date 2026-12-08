@@ -1,7 +1,10 @@
-import { useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { Sheet } from '../components/Sheet'
 import { IconClose, IconHome, IconPin2, IconPlus, IconReset, IconSearch } from '../components/Icons'
-import { addPlace, setHome, advice, describe, getMyLocation, localHourKey, removePlace, samePlace, searchCities, selectPlace, useForecast, usePlaces, type Kind, type Place } from '../weather'
+import { addPlace, deg, setHome, advice, describe, getMyLocation, localHourKey, removePlace, samePlace, searchCities, selectPlace, useForecast, usePlaces, type Kind, type Place } from '../weather'
+
+const MiniMap = lazy(() => import('../components/WeatherMap'))
+const MapPage = lazy(() => import('./WeatherMapPage'))
 
 export function WeatherIcon({ kind, day = true, size = 26, tone }: { kind: Kind; day?: boolean; size?: number; tone?: 'light' }) {
   const ink = tone === 'light' ? '#FFFFFF' : '#5B6070'
@@ -34,6 +37,7 @@ export function WeatherScreen() {
   const swipe = useRef<{ x: number; y: number } | null>(null)
   const { data, error, loading, refresh } = useForecast(place)
   const [choose, setChoose] = useState(false)
+  const [mapOpen, setMapOpen] = useState(false)
   const [, force] = useState(0)
   useEffect(() => { const id = setInterval(() => force((n) => n + 1), 60_000); return () => clearInterval(id) }, [])
 
@@ -88,11 +92,11 @@ export function WeatherScreen() {
         {list.length > 1 && <div className="wx-dots" aria-hidden="true">{list.map((_, i) => <span key={i} className={i === current ? 'on' : ''} />)}</div>}
         {cur && d && <>
           <div className="wx-now">
-            <span className="wx-temp">{Math.round(cur.temp)}°</span>
+            <span className="wx-temp">{deg(cur.temp)}</span>
             <WeatherIcon kind={d.kind} day={cur.isDay} size={84} tone="light" />
           </div>
           <span className="wx-label">{d.label}</span>
-          <span className="wx-sub">מרגיש כמו {Math.round(cur.feels)}° · לחות {Math.round(cur.humidity)}% · רוח {Math.round(cur.wind)} קמ״ש</span>
+          <span className="wx-sub">מרגיש כמו {deg(cur.feels)} · לחות {Math.round(cur.humidity)}% · רוח {Math.round(cur.wind)} קמ״ש</span>
         </>}
         {!data && !loading && error && <span className="wx-label">{error}</span>}
       </div>
@@ -108,7 +112,7 @@ export function WeatherScreen() {
               <div key={h.time} className="wx-hour">
                 <span className="row-sub">{i === 0 ? 'עכשיו' : h.time.slice(11, 16)}</span>
                 <WeatherIcon kind={k.kind} day={h.isDay} />
-                <span className="wx-h-temp">{Math.round(h.temp)}°</span>
+                <span className="wx-h-temp">{deg(h.temp)}</span>
                 <span className="wx-pop">{h.pop >= 20 ? `${h.pop}%` : ''}</span>
               </div>
             )
@@ -122,27 +126,30 @@ export function WeatherScreen() {
             const k = describe(x.code)
             const left = ((x.min - lo) / Math.max(1, hi - lo)) * 100, width = ((x.max - x.min) / Math.max(1, hi - lo)) * 100
             return (
-              <div key={x.date} className="row wx-day" aria-label={`${dayName(x.date, i)}: ${k.label}, ${Math.round(x.min)} עד ${Math.round(x.max)} מעלות${x.pop >= 20 ? `, סיכוי לגשם ${x.pop}%` : ''}`}>
+              <div key={x.date} className="row wx-day" aria-label={`${dayName(x.date, i)}: ${k.label}, ${deg(x.min)} עד ${deg(x.max)}${x.pop >= 20 ? `, סיכוי לגשם ${x.pop}%` : ''}`}>
                 <span className="wx-dname">{dayName(x.date, i)}</span>
                 <WeatherIcon kind={k.kind} />
                 <span className="wx-pop">{x.pop >= 20 ? `${x.pop}%` : ''}</span>
-                <span className="wx-min">{Math.round(x.min)}°</span>
+                <span className="wx-min">{deg(x.min)}</span>
                 <div className="wx-bar" aria-hidden="true"><div style={{ insetInlineStart: `${left}%`, width: `${Math.max(width, 6)}%` }} /></div>
-                <span className="wx-max">{Math.round(x.max)}°</span>
+                <span className="wx-max">{deg(x.max)}</span>
               </div>
             )
           })}
         </section>
       )}
 
-      {data?.daily[0] && (
-        <div className="card wx-sun">
-          <div><span className="row-sub">זריחה</span><strong>{data.daily[0].sunrise.slice(11, 16)}</strong></div>
-          <div><span className="row-sub">שקיעה</span><strong>{data.daily[0].sunset.slice(11, 16)}</strong></div>
-        </div>
-      )}
-      <p className="hint" style={{ textAlign: 'center' }}>נתוני תחזית: Open-Meteo</p>
+      <section className="card wx-map-card" aria-label="מפת מזג אוויר">
+        <div className="wx-card-head"><span>מפת עננים, גשם ורוח</span><span className="row-sub">כל העולם</span></div>
+        <Suspense fallback={<div className="wm wm-skel" />}>
+          <MiniMap key={`${place.lat},${place.lon}`} center={place} onOpen={() => setMapOpen(true)} />
+        </Suspense>
+      </section>
 
+      {cur && data?.daily[0] && <DetailTiles f={data} />}
+      <p className="hint" style={{ textAlign: 'center' }}>נתוני תחזית: Open-Meteo (מודלים של ECMWF, DWD, NOAA ועוד) · מכ״ם: RainViewer</p>
+
+      {mapOpen && <Suspense fallback={null}><MapPage center={place} onClose={() => setMapOpen(false)} /></Suspense>}
       {choose && <Sheet title="מיקומים" onClose={() => setChoose(false)} full><PlacePicker onDone={() => setChoose(false)} /></Sheet>}
     </>
   )
@@ -212,3 +219,67 @@ function PlacePicker({ onDone }: { onDone: () => void }) {
     </>
   )
 }
+
+const uvLabel = (u: number) => u < 3 ? 'נמוך' : u < 6 ? 'בינוני' : u < 8 ? 'גבוה' : u < 11 ? 'גבוה מאוד' : 'קיצוני'
+const dirName = (deg: number) => ['צפון', 'צפון־מזרח', 'מזרח', 'דרום־מזרח', 'דרום', 'דרום־מערב', 'מערב', 'צפון־מערב'][Math.round(deg / 45) % 8]
+function DetailTiles({ f }: { f: import('../weather').Forecast }) {
+  const c = f.current, d0 = f.daily[0]
+  const toMin = (iso: string) => +iso.slice(11, 13) * 60 + +iso.slice(14, 16)
+  const nowMin = (() => { const k = localHourKey(new Date(), f.tz); return +k.slice(11, 13) * 60 + new Date().getMinutes() })()
+  const rise = toMin(d0.sunrise), set = toMin(d0.sunset)
+  const sunPos = clamp01((nowMin - rise) / Math.max(1, set - rise))
+  const uv = c.uv ?? d0.uv ?? 0
+  return (
+    <div className="wx-tiles">
+      <div className="card wx-tile">
+        <span className="wx-tile-h">מדד UV</span>
+        <strong>{Math.round(uv)}</strong><span className="wx-tile-sub">{uvLabel(uv)}</span>
+        <div className="wx-uv"><i style={{ insetInlineStart: `${clamp01(uv / 11) * 100}%` }} /></div>
+      </div>
+      <div className="card wx-tile">
+        <span className="wx-tile-h">רוח</span>
+        <div className="wx-wind">
+          <div className="wx-compass"><span className="n">צ</span>
+            <svg viewBox="0 0 40 40" style={{ transform: `rotate(${(c.windDir ?? 0) + 180}deg)` }} aria-hidden="true"><path d="M20 4l6 14h-4.5v18h-3V18H14z" fill="currentColor" /></svg>
+          </div>
+          <div><strong>{Math.round(c.wind)}</strong><span className="wx-tile-sub">קמ״ש</span></div>
+        </div>
+        <span className="wx-tile-sub">{c.windDir !== undefined ? `מ${dirName(c.windDir)}` : ''}{c.gusts ? ` · משבים ${Math.round(c.gusts)}` : ''}</span>
+      </div>
+      <div className="card wx-tile">
+        <span className="wx-tile-h">זריחה ושקיעה</span>
+        <svg className="wx-sunarc" viewBox="0 0 100 46" aria-hidden="true">
+          <path d="M6 42 Q50 -14 94 42" fill="none" stroke="var(--line-2)" strokeWidth="2.5" strokeDasharray="3 4" />
+          <circle cx={6 + 88 * sunPos} cy={42 - 112 * sunPos * (1 - sunPos)} r="5" fill="#F2B233" />
+        </svg>
+        <div className="wx-sunrow"><span>↑ {d0.sunrise.slice(11, 16)}</span><span>↓ {d0.sunset.slice(11, 16)}</span></div>
+      </div>
+      <div className="card wx-tile">
+        <span className="wx-tile-h">לחות</span>
+        <strong>{Math.round(c.humidity)}%</strong>
+        <span className="wx-tile-sub">{c.dew !== undefined ? `נקודת הטל ${deg(c.dew)}` : ''}</span>
+      </div>
+      <div className="card wx-tile">
+        <span className="wx-tile-h">ראות</span>
+        <strong>{c.visibility !== undefined ? `${Math.round(c.visibility / 1000)} ק״מ` : '–'}</strong>
+        <span className="wx-tile-sub">{c.visibility === undefined ? '' : c.visibility >= 10000 ? 'ראות מצוינת' : c.visibility >= 4000 ? 'ראות טובה' : 'ראות מוגבלת'}</span>
+      </div>
+      <div className="card wx-tile">
+        <span className="wx-tile-h">משקעים היום</span>
+        <strong>{d0.rain !== undefined ? `${d0.rain.toFixed(d0.rain < 10 ? 1 : 0)} מ״מ` : '–'}</strong>
+        <span className="wx-tile-sub">סיכוי {d0.pop}% · עננים {c.clouds ?? 0}%</span>
+      </div>
+      <div className="card wx-tile">
+        <span className="wx-tile-h">מרגיש כמו</span>
+        <strong>{deg(c.feels)}</strong>
+        <span className="wx-tile-sub">{Math.abs(c.feels - c.temp) < 1.5 ? 'כמו הטמפרטורה האמיתית' : c.feels < c.temp ? 'קר יותר בגלל הרוח' : 'חם יותר בגלל הלחות'}</span>
+      </div>
+      <div className="card wx-tile">
+        <span className="wx-tile-h">לחץ אוויר</span>
+        <strong>{c.pressure !== undefined ? Math.round(c.pressure) : '–'}</strong>
+        <span className="wx-tile-sub">הקטופסקל{c.pressure !== undefined ? (c.pressure < 1005 ? ' · נמוך' : c.pressure > 1022 ? ' · גבוה' : ' · רגיל') : ''}</span>
+      </div>
+    </div>
+  )
+}
+const clamp01 = (x: number) => Math.max(0, Math.min(1, x))
