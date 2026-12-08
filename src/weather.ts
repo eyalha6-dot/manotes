@@ -6,7 +6,7 @@ export interface Forecast {
   fetchedAt: number; tz: string
   current: { temp: number; feels: number; humidity: number; wind: number; code: number; isDay: boolean; windDir?: number; gusts?: number; uv?: number; pressure?: number; visibility?: number; clouds?: number; dew?: number }
   hourly: { time: string; temp: number; code: number; pop: number; isDay: boolean }[]
-  daily: { date: string; code: number; max: number; min: number; pop: number; sunrise: string; sunset: string; uv?: number; rain?: number }[]
+  daily: { date: string; code: number; max: number; min: number; pop: number; sunrise: string; sunset: string; uv?: number; rain?: number; models?: number; spread?: number; agree?: 'high' | 'mid' | 'low' }[]
 }
 
 const PLACES_KEY = 'manotes:weather-places'
@@ -92,7 +92,7 @@ export async function fetchForecast(p: Place): Promise<Forecast> {
     hourly: 'temperature_2m,weather_code,precipitation_probability,is_day',
     daily: 'weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset,uv_index_max,precipitation_sum'
   }).toString()
-  const r = await fetch(u)
+  const [r, ens] = await Promise.all([fetch(u), fetchModels(p).catch(() => null)])
   if (!r.ok) throw new Error(`weather ${r.status}`)
   const j = await r.json()
   const c = j.current
@@ -102,6 +102,7 @@ export async function fetchForecast(p: Place): Promise<Forecast> {
     hourly: j.hourly.time.map((t: string, i: number) => ({ time: t, temp: j.hourly.temperature_2m[i], code: j.hourly.weather_code[i], pop: j.hourly.precipitation_probability?.[i] ?? 0, isDay: !!j.hourly.is_day[i] })),
     daily: j.daily.time.map((d: string, i: number) => ({ date: d, code: j.daily.weather_code[i], max: j.daily.temperature_2m_max[i], min: j.daily.temperature_2m_min[i], pop: j.daily.precipitation_probability_max?.[i] ?? 0, sunrise: j.daily.sunrise[i], sunset: j.daily.sunset[i], uv: j.daily.uv_index_max?.[i], rain: j.daily.precipitation_sum?.[i] }))
   }
+  if (ens) blend(f, ens)
   const store = readCache()
   const keep = new Set(places.list.map(keyOf))
   for (const k of Object.keys(store)) if (!keep.has(k)) delete store[k]
@@ -203,4 +204,46 @@ export function localHourKey(d: Date, tz: string): string {
 export function deg(n: number): string {
   const v = Math.round(n)
   return `\u2066${v === 0 ? 0 : v < 0 ? `\u2212${-v}` : v}°\u2069`
+}
+
+// ---- Multi-model blend ----
+// Several leading global/regional models (ECMWF, DWD ICON, NOAA GFS, Météo-France, UK Met Office) are fetched
+// side by side. Daily highs/lows shown are the median of all models (a model consensus is, on average, more
+// accurate than any single model), and the spread between them tells how sure the forecast is.
+const MODEL_SETS = [
+  ['best_match', 'ecmwf_ifs025', 'icon_seamless', 'gfs_seamless', 'meteofrance_seamless', 'ukmo_seamless'],
+  ['best_match', 'ecmwf_ifs025', 'icon_seamless', 'gfs_seamless'],
+]
+type Models = { time: string[]; max: number[][]; min: number[][]; rain: number[][] }
+async function fetchModels(p: Place): Promise<Models | null> {
+  for (const set of MODEL_SETS) {
+    const u = new URL('https://api.open-meteo.com/v1/forecast')
+    u.search = new URLSearchParams({ latitude: String(p.lat), longitude: String(p.lon), timezone: 'auto', forecast_days: '8',
+      daily: 'temperature_2m_max,temperature_2m_min,precipitation_sum', models: set.join(',') }).toString()
+    const r = await fetch(u)
+    if (!r.ok) continue
+    const d = (await r.json()).daily as Record<string, (number | null)[]> & { time: string[] }
+    const pick = (v: string) => Object.keys(d).filter((k) => k.startsWith(`${v}_`) || k === v).map((k) => d[k] as (number | null)[])
+    const cols = (v: string) => d.time.map((_, i) => pick(v).map((a) => a[i]).filter((x): x is number => typeof x === 'number'))
+    return { time: d.time, max: cols('temperature_2m_max'), min: cols('temperature_2m_min'), rain: cols('precipitation_sum') }
+  }
+  return null
+}
+const median = (a: number[]) => { const s = [...a].sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2 }
+function blend(f: Forecast, m: Models) {
+  for (const day of f.daily) {
+    const i = m.time.indexOf(day.date)
+    if (i < 0) continue
+    const mx = m.max[i], mn = m.min[i], rn = m.rain[i]
+    if (mx.length < 3 || mn.length < 3) continue
+    day.max = median(mx); day.min = median(mn); day.models = mx.length
+    const spread = Math.max(...mx) - Math.min(...mx)
+    const wet = rn.filter((x) => x >= 1).length / Math.max(1, rn.length)
+    // models split on rain = less certain, too
+    const rainSplit = wet > 0.2 && wet < 0.8
+    day.spread = spread
+    day.agree = spread <= 2.5 && !rainSplit ? 'high' : spread <= 5 ? 'mid' : 'low'
+    // rain chance: average of the ensemble probability and the share of models that bring ≥1 mm
+    day.pop = Math.round((day.pop + wet * 100) / 2)
+  }
 }

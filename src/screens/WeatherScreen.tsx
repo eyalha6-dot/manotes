@@ -1,10 +1,9 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Sheet } from '../components/Sheet'
 import { IconClose, IconHome, IconPin2, IconPlus, IconReset, IconSearch } from '../components/Icons'
+import MapPage, { MAP_LAYERS, type MapLayerId } from './WeatherMapPage'
 import { addPlace, deg, setHome, advice, describe, getMyLocation, localHourKey, removePlace, samePlace, searchCities, selectPlace, useForecast, usePlaces, type Kind, type Place } from '../weather'
 
-const MiniMap = lazy(() => import('../components/WeatherMap'))
-const MapPage = lazy(() => import('./WeatherMapPage'))
 
 export function WeatherIcon({ kind, day = true, size = 26, tone }: { kind: Kind; day?: boolean; size?: number; tone?: 'light' }) {
   const ink = tone === 'light' ? '#FFFFFF' : '#5B6070'
@@ -37,7 +36,7 @@ export function WeatherScreen() {
   const swipe = useRef<{ x: number; y: number } | null>(null)
   const { data, error, loading, refresh } = useForecast(place)
   const [choose, setChoose] = useState(false)
-  const [mapOpen, setMapOpen] = useState(false)
+  const [mapOpen, setMapOpen] = useState<MapLayerId | null>(null)
   const [, force] = useState(0)
   useEffect(() => { const id = setInterval(() => force((n) => n + 1), 60_000); return () => clearInterval(id) }, [])
 
@@ -126,8 +125,8 @@ export function WeatherScreen() {
             const k = describe(x.code)
             const left = ((x.min - lo) / Math.max(1, hi - lo)) * 100, width = ((x.max - x.min) / Math.max(1, hi - lo)) * 100
             return (
-              <div key={x.date} className="row wx-day" aria-label={`${dayName(x.date, i)}: ${k.label}, ${deg(x.min)} עד ${deg(x.max)}${x.pop >= 20 ? `, סיכוי לגשם ${x.pop}%` : ''}`}>
-                <span className="wx-dname">{dayName(x.date, i)}</span>
+              <div key={x.date} className="row wx-day" aria-label={`${dayName(x.date, i)}: ${k.label}, ${deg(x.min)} עד ${deg(x.max)}${x.pop >= 20 ? `, סיכוי לגשם ${x.pop}%` : ''}${x.agree ? `, ${AGREE[x.agree]}` : ''}`}>
+                <span className="wx-dname">{dayName(x.date, i)}{x.agree && <i className={`wx-agree ${x.agree}`} title={AGREE[x.agree]} />}</span>
                 <WeatherIcon kind={k.kind} />
                 <span className="wx-pop">{x.pop >= 20 ? `${x.pop}%` : ''}</span>
                 <span className="wx-min">{deg(x.min)}</span>
@@ -138,18 +137,27 @@ export function WeatherScreen() {
           })}
         </section>
       )}
+      {days.some((x) => x.agree) && (
+        <p className="wx-agree-note"><i className="wx-agree high" />בטוח<i className="wx-agree mid" />סביר<i className="wx-agree low" />לא ודאי · המעלות הן שקלול של {days[0].models ?? 5} מודלי מזג אוויר מובילים</p>
+      )}
 
       <section className="card wx-map-card" aria-label="מפת מזג אוויר">
-        <div className="wx-card-head"><span>מפת עננים, גשם ורוח</span><span className="row-sub">כל העולם</span></div>
-        <Suspense fallback={<div className="wm wm-skel" />}>
-          <MiniMap key={`${place.lat},${place.lon}`} center={place} onOpen={() => setMapOpen(true)} />
-        </Suspense>
+        <button className="wx-map-hero" onClick={() => setMapOpen('rain')}>
+          <span className="wx-map-globe" aria-hidden="true"><span /><span /><span /></span>
+          <span className="wx-map-text"><strong>מפת מזג אוויר</strong><span>כל העולם · גשם, סופות, עננים, שלג ורוח</span></span>
+          <span className="wx-map-go" aria-hidden="true">פתח</span>
+        </button>
+        <div className="wx-map-chips">
+          {MAP_LAYERS.slice(0, 5).map((l) => (
+            <button key={l.id} className="wx-map-chip" onClick={() => setMapOpen(l.id)}><span aria-hidden="true">{l.emoji}</span>{l.label}</button>
+          ))}
+        </div>
       </section>
 
       {cur && data?.daily[0] && <DetailTiles f={data} />}
-      <p className="hint" style={{ textAlign: 'center' }}>נתוני תחזית: Open-Meteo (מודלים של ECMWF, DWD, NOAA ועוד) · מכ״ם: RainViewer</p>
+      <p className="hint" style={{ textAlign: 'center' }}>נתוני תחזית: Open-Meteo (מודלים של ECMWF, DWD, NOAA ועוד) · מפה: Windy</p>
 
-      {mapOpen && <Suspense fallback={null}><MapPage center={place} onClose={() => setMapOpen(false)} /></Suspense>}
+      {mapOpen && <MapPage center={place} layer={mapOpen} onClose={() => setMapOpen(null)} />}
       {choose && <Sheet title="מיקומים" onClose={() => setChoose(false)} full><PlacePicker onDone={() => setChoose(false)} /></Sheet>}
     </>
   )
@@ -220,6 +228,7 @@ function PlacePicker({ onDone }: { onDone: () => void }) {
   )
 }
 
+const AGREE = { high: 'המודלים מסכימים: תחזית בטוחה', mid: 'הסכמה חלקית בין המודלים', low: 'המודלים חלוקים: תחזית לא ודאית' } as const
 const uvLabel = (u: number) => u < 3 ? 'נמוך' : u < 6 ? 'בינוני' : u < 8 ? 'גבוה' : u < 11 ? 'גבוה מאוד' : 'קיצוני'
 const dirName = (deg: number) => ['צפון', 'צפון־מזרח', 'מזרח', 'דרום־מזרח', 'דרום', 'דרום־מערב', 'מערב', 'צפון־מערב'][Math.round(deg / 45) % 8]
 function DetailTiles({ f }: { f: import('../weather').Forecast }) {
