@@ -27,3 +27,8 @@ npm run dev
 - `notes` – note or checklist (`kind`), items as JSON, color, pinned.
 - `reminders` – `due_at`, `repeat` (none/daily/weekly/monthly), `alerts` (minutes before; `-1` = evening before at 20:00), `notified` (alerts already pushed for the current occurrence).
 - Rows are soft-deleted (`deleted = true`) so deletes sync and can be undone.
+
+## Assistant (AI)
+Edge function `assistant` (supabase/functions/assistant) calls Claude (`claude-opus-5-5`, effort low) with tools
+create_reminder / add_to_list / create_note; the app applies the returned actions locally (with undo).
+Needs the Edge Function secret `ANTHROPIC_API_KEY`. Only user ids listed in `app_config.assistant_users` may call it.

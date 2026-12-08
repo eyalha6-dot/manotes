@@ -1,13 +1,13 @@
 import type { Note, Reminder } from '../types'
-import { IconBell, IconCheck, IconList, IconNote } from '../components/Icons'
+import { IconBell, IconCheck, IconList, IconMic, IconNote, IconSparkle } from '../components/Icons'
 import { saveNote, useJustSaved, useStore } from '../store'
 import { fmtFullDate, greeting, savedClass } from '../util'
 import { ReminderRow } from './ReminderRow'
 
-export function TodayScreen({ onNewReminder, onNewNote, onOpenReminder, onOpenNote, onSettings, goto }: {
+export function TodayScreen({ onNewReminder, onNewNote, onOpenReminder, onOpenNote, onSettings, onAssistant, goto }: {
   onNewReminder: () => void; onNewNote: (k: Note['kind']) => void
   onOpenReminder: (r: Reminder) => void; onOpenNote: (n: Note) => void
-  onSettings: () => void; goto: (t: 'reminders' | 'notes') => void
+  onSettings: () => void; onAssistant: () => void; goto: (t: 'reminders' | 'notes') => void
 }) {
   const reminders = useStore((s) => s.reminders)
   const notes = useStore((s) => s.notes)
@@ -32,6 +32,10 @@ export function TodayScreen({ onNewReminder, onNewNote, onOpenReminder, onOpenNo
           {sync === 'signed-out' && <span aria-hidden="true" style={{ position: 'absolute', top: 8, left: 8, width: 10, height: 10, borderRadius: 5, background: '#FFB547' }} />}
         </button>
       </header>
+
+      <button className="ask-bar" onClick={onAssistant}>
+        <IconSparkle size={22} /><span style={{ flex: 1 }}>ספר לי מה לזכור…</span><IconMic size={20} />
+      </button>
 
       <div className="quick">
         <button onClick={onNewReminder}><IconBell />תזכורת</button>

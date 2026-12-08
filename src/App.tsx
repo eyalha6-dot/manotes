@@ -9,6 +9,8 @@ import { NotesScreen } from './screens/NotesScreen'
 import { ReminderEditor, newReminder } from './screens/ReminderEditor'
 import { NoteEditor, newNote } from './screens/NoteEditor'
 import { SettingsSheet } from './screens/SettingsSheet'
+import { AssistantSheet } from './screens/AssistantSheet'
+import type { Applied } from './assistant'
 import { Placeholder } from './screens/Placeholder'
 import { getState, rollRepeating } from './store'
 import { alertTime } from './util'
@@ -43,6 +45,7 @@ export function App() {
   const [reminder, setReminder] = useState<Reminder | null>(null)
   const [note, setNote] = useState<Note | null>(null)
   const [settings, setSettings] = useState(false)
+  const [assistant, setAssistant] = useState(false)
   useInAppAlerts()
 
   useEffect(() => {
@@ -55,12 +58,18 @@ export function App() {
   const closeReminder = useCallback(() => setReminder(null), [])
   const closeNote = useCallback(() => setNote(null), [])
   const closeSettings = useCallback(() => setSettings(false), [])
+  const closeAssistant = useCallback(() => setAssistant(false), [])
+  const openFromAssistant = useCallback((t: Applied['open']) => {
+    const s = getState()
+    if (t.kind === 'reminder') { const r = s.reminders.find((x) => x.id === t.id && !x.deleted); if (r) { setAssistant(false); setReminder(r) } }
+    else { const n = s.notes.find((x) => x.id === t.id && !x.deleted); if (n) { setAssistant(false); setNote(n) } }
+  }, [])
 
   return (
     <>
       <main className="app">
         {tab === 'today' && <TodayScreen onNewReminder={() => setReminder(newReminder())} onNewNote={(k) => setNote(newNote(k))}
-          onOpenReminder={setReminder} onOpenNote={setNote} onSettings={() => setSettings(true)} goto={go} />}
+          onOpenReminder={setReminder} onOpenNote={setNote} onSettings={() => setSettings(true)} onAssistant={() => setAssistant(true)} goto={go} />}
         {tab === 'reminders' && <RemindersScreen onNew={() => setReminder(newReminder())} onOpen={setReminder} />}
         {tab === 'notes' && <NotesScreen onNew={(k) => setNote(newNote(k))} onOpen={setNote} />}
         {tab === 'clock' && <Placeholder title="שעון" icon={<IconClock size={48} />} text="טיימרים, סטופר ושעון עולמי יגיעו בשלב 2." />}
@@ -70,6 +79,7 @@ export function App() {
       {reminder && <ReminderEditor key={reminder.id} reminder={reminder} onClose={closeReminder} />}
       {note && <NoteEditor key={note.id} note={note} onClose={closeNote} />}
       {settings && <SettingsSheet onClose={closeSettings} />}
+      {assistant && <AssistantSheet onClose={closeAssistant} onOpen={openFromAssistant} />}
       <ToastHost />
     </>
   )
