@@ -36,7 +36,7 @@ export function Sheet({ title, onClose, children, actions, full, leaving: leavin
   // and closed the iOS keyboard after each typed letter.)
   useEffect(() => {
     const prev = document.activeElement as HTMLElement | null
-    if (!ref.current?.contains(document.activeElement)) ref.current?.focus({ preventScroll: true })
+    if (!ref.current?.contains(document.activeElement)) (ref.current?.querySelector('.sheet-head h2') as HTMLElement | null)?.focus({ preventScroll: true })
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') closeRef.current() }
     document.addEventListener('keydown', onKey)
     document.documentElement.classList.add('sheet-open')
@@ -104,7 +104,7 @@ export function Sheet({ title, onClose, children, actions, full, leaving: leavin
           <div className="grabber" aria-hidden="true" />
           <div className="sheet-head">
             <button className="head-btn" onClick={() => closeRef.current()}>{cancelLabel}</button>
-            <h2>{title}</h2>
+            <h2 tabIndex={-1}>{title}</h2>
             <div className="head-actions">{actions}</div>
           </div>
         </div>

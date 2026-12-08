@@ -57,7 +57,7 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
   }
 
   return (
-    <Sheet title="הגדרות" onClose={onClose}>
+    <Sheet title="הגדרות" onClose={onClose} full>
       <section className="section">
         <h3 className="section-label">מראה</h3>
         <div className="segmented" role="group" aria-label="מראה">
