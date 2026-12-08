@@ -32,8 +32,14 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
       ? await supabase.auth.signInWithPassword({ email, password })
       : await supabase.auth.signUp({ email, password })
     setBusy(false)
-    if (error) toast(error.message === 'Invalid login credentials' ? 'אימייל או סיסמה שגויים' : error.message)
-    else { toast(mode === 'in' ? 'התחברת' : 'החשבון נוצר'); setPassword('') }
+    const he: Record<string, string> = {
+      'Invalid login credentials': 'אימייל או סיסמה שגויים. אין לך עדיין חשבון? לחץ "צור חשבון".',
+      'Email not confirmed': 'צריך לאשר את החשבון דרך הקישור שנשלח למייל.',
+      'User already registered': 'כבר יש חשבון עם האימייל הזה. לחץ "התחבר".'
+    }
+    if (error) toast(he[error.message] ?? error.message)
+    else if (mode === 'up') toast('החשבון נוצר. בדוק את המייל ולחץ על קישור האישור, ואז התחבר.')
+    else { toast('התחברת ✓'); setPassword('') }
   }
 
   async function turnOnPush() {
