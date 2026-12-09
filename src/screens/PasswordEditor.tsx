@@ -143,7 +143,7 @@ export function PasswordEditor({ note: initial, onClose }: { note: Note; onClose
         </div>
 
         <label className="pw-notes"><span>הערות</span>
-          <textarea value={note.body} placeholder="שאלות אבטחה, קוד גיבוי, כל מה שחשוב לזכור…" dir="auto" rows={3}
+          <textarea value={note.body} placeholder="שאלות אבטחה, קוד גיבוי, כל מה שחשוב לזכור…" dir={note.body.trim() ? "auto" : "rtl"} rows={3}
             onChange={(e) => patch({ body: e.target.value })} />
         </label>
         <p className="pw-private"><IconLock size={14} />הסיסמאות מוסתרות כברירת מחדל ונשמרות רק בחשבון שלך.</p>

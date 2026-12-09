@@ -15,7 +15,7 @@ export function AutoText({ value, onEnter, ...p }: TextareaHTMLAttributes<HTMLTe
     return () => ro.disconnect()
   }, [])
   return (
-    <textarea ref={ref} rows={1} value={value} dir="auto" {...p}
+    <textarea ref={ref} rows={1} value={value} dir={value.trim() ? "auto" : "rtl"} {...p}
       onKeyDown={(e) => {
         // Items stay one paragraph: Enter finishes the item instead of adding a line break.
         if (e.key === 'Enter' && !e.nativeEvent.isComposing) { e.preventDefault(); if (onEnter) onEnter(); else e.currentTarget.blur() }
