@@ -999,3 +999,28 @@ html.desk .app[data-tab="notes"] .pw-row-open { min-height: 62px; }
 .new-choose { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .section-switch-pill { background: #2A2B31; } }
 :root[data-theme="dark"] .section-switch-pill { background: #2A2B31; }
+
+/* checklist items: long text wraps onto more lines instead of being cut */
+.list-edit-row { align-items: flex-start; }
+.list-edit-row > .circle-check { margin-top: 10px; }
+.list-edit-row > .icon-btn.small, .list-edit-row > .icon-btn.ghost { margin-top: 2px; }
+.item-input { flex: 1; min-width: 0; width: 100%; display: block; border: none; outline: none; background: transparent; resize: none; overflow: hidden;
+  font: inherit; font-size: 17px; line-height: 1.4; color: var(--ink); padding: 12px 0; min-height: 48px; overflow-wrap: anywhere; white-space: pre-wrap; caret-color: var(--accent); }
+.doc .item-input { font-size: 18px; }
+.item-input::placeholder { color: #A3A6AF; }
+.list-edit-row.done .item-input { color: var(--muted); text-decoration: line-through; }
+.item-text-check { flex: 1; min-width: 0; font-size: 18px; line-height: 1.4; padding: 12px 0; overflow-wrap: anywhere; white-space: pre-wrap; }
+.list-edit-row.checking .item-text-check { background-image: none; animation: none; text-decoration: line-through; text-decoration-color: currentColor; text-decoration-thickness: 1.5px; }
+.today-item { align-items: flex-start; }
+.today-item .item-text { padding: 12px 0; line-height: 1.4; overflow-wrap: anywhere; }
+
+/* checklist items: clear separation between items (Eyal) */
+.list-edit-row, .doc .list-edit-row { border-bottom: 1px solid color-mix(in srgb, var(--ink) 11%, transparent); }
+.list-edit-row:last-child, .doc .list-edit-row:last-child { border-bottom: none; }
+.item-input, .item-text-check { padding: 15px 0; line-height: 1.45; }
+.list-edit-row > .circle-check { margin-top: 14px; }
+.list-edit-row > .icon-btn.small, .list-edit-row > .icon-btn.ghost { margin-top: 6px; }
+.today-item { padding: 0 16px !important; gap: 14px; }
+.today-item .item-text { padding: 15px 0; line-height: 1.45; }
+.today-item > .circle-check { margin-top: 14px; }
+.list-edit-row + .list-edit-row { margin-top: 0; }
