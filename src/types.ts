@@ -1,12 +1,13 @@
 export type Repeat = 'none' | 'daily' | 'weekly' | 'monthly'
 
-export interface ListItem { id: string; text: string; done: boolean }
+/** A checklist item, or (in a password entry) one field: label + value (text), secret = hidden by default. */
+export interface ListItem { id: string; text: string; done: boolean; label?: string; secret?: boolean }
 
 export type NoteColor = 'white' | 'green' | 'amber' | 'blue' | 'pink'
 
 export interface Note {
   id: string
-  kind: 'note' | 'list'
+  kind: 'note' | 'list' | 'password'
   title: string
   body: string
   items: ListItem[]

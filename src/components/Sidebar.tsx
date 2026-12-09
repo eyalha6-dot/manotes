@@ -44,7 +44,7 @@ export function Sidebar({ current, onChange, onNewReminder, onNewNote, onSetting
   const counts: Partial<Record<Tab, number>> = {
     today: live.filter((r) => new Date(r.due_at) <= dayEnd).length,
     reminders: live.length,
-    notes: notes.filter((n) => !n.deleted).length
+    notes: notes.filter((n) => !n.deleted && n.kind !== 'password').length
   }
 
   return (
@@ -96,6 +96,7 @@ export const SHORTCUTS: [string, string][] = [
   ['1 – 5', 'מעבר בין המסכים'],
   ['N', 'פתק חדש'],
   ['L', 'רשימה חדשה'],
+  ['P', 'סיסמה חדשה'],
   ['R', 'תזכורת חדשה'],
   ['/', 'חיפוש בפתקים'],
   ['Ctrl + S', 'שמירה וסגירה'],

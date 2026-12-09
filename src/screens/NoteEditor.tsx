@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { ListItem, Note, NoteColor } from '../types'
 import { useSheetDismiss } from '../components/Sheet'
 import { Page } from '../components/Page'
+import { AutoText } from '../components/AutoText'
 import { htmlEmpty, sanitize, toHtml } from '../richtext'
 import { IconBack, IconBullets, IconCheck, IconClose, IconNumbers, IconPalette, IconPin, IconPlus, IconText, IconTrash } from '../components/Icons'
 import { toast } from '../components/Toast'
@@ -62,7 +63,7 @@ export function NoteEditor({ note: initial, onClose }: { note: Note; onClose: ()
     if (closing.current) return
     const { note: n, newItem: extra } = latest.current
     const t = extra.trim()
-    const items = t ? [...n.items, { id: uid(), text: t, done: false }] : n.items
+    const items = t ? [{ id: uid(), text: t, done: false }, ...n.items] : n.items
     const body = n.kind === 'list' ? n.body : (htmlEmpty(n.body) ? '' : sanitize(n.body))
     const pick = (x: Note) => JSON.stringify([x.title, x.kind === 'list' ? '' : x.body, x.items, x.color, x.pinned])
     const next = { ...n, body, items }
@@ -86,7 +87,7 @@ export function NoteEditor({ note: initial, onClose }: { note: Note; onClose: ()
   const current = (): Note => {
     const t = newItem.trim()
     const body = !isList && bodyRef.current ? sanitize(bodyRef.current.innerHTML) : note.body
-    return { ...note, body: htmlEmpty(body) ? '' : body, items: t ? [...note.items, { id: uid(), text: t, done: false }] : note.items }
+    return { ...note, body: htmlEmpty(body) ? '' : body, items: t ? [{ id: uid(), text: t, done: false }, ...note.items] : note.items }
   }
   function done() {
     closing.current = true
@@ -122,7 +123,7 @@ export function NoteEditor({ note: initial, onClose }: { note: Note; onClose: ()
   function addItem() {
     const text = newItem.trim()
     if (!text) return
-    patch({ items: [...note.items, { id: uid(), text, done: false }] })
+    patch({ items: [{ id: uid(), text, done: false }, ...note.items] })
     setNewItem('')
   }
   function remove() {
@@ -191,6 +192,10 @@ export function NoteEditor({ note: initial, onClose }: { note: Note; onClose: ()
           <div className="glass-group">
             {!isList && <button className="glass-btn" aria-label="עיצוב טקסט" aria-expanded={panel === 'format'} onPointerDown={keepFocus} onMouseDown={keepFocus}
               onClick={() => setPanel((p) => (p === 'format' ? null : 'format'))}><IconText size={22} /></button>}
+            {isList && <button className="glass-btn" aria-label="הוסף משימה" onClick={() => {
+              const el = document.querySelector<HTMLTextAreaElement>('.page:not(.leaving) .add-row textarea')
+              el?.scrollIntoView({ behavior: 'smooth', block: 'center' }); el?.focus({ preventScroll: true })
+            }}><IconPlus size={22} /></button>}
             <button className="glass-btn" aria-label="צבע" aria-expanded={panel === 'color'} onClick={() => setPanel((p) => (p === 'color' ? null : 'color'))}><IconPalette size={22} /></button>
             <button className={`glass-btn${note.pinned ? ' on' : ''}`} aria-label={note.pinned ? 'בטל הצמדה' : 'הצמד למעלה'} aria-pressed={note.pinned} onClick={() => patch({ pinned: !note.pinned })}><IconPin size={21} filled={note.pinned} /></button>
           </div>
@@ -203,7 +208,7 @@ export function NoteEditor({ note: initial, onClose }: { note: Note; onClose: ()
           <textarea rows={1} className="doc-title" value={note.title} placeholder={isList ? 'שם הרשימה' : 'כותרת'} autoFocus={isNew} enterKeyHint="next"
             onChange={(e) => { patch({ title: e.target.value.replace(/\n/g, ' ') }); e.target.style.height = 'auto'; e.target.style.height = `${e.target.scrollHeight}px` }}
             ref={(el) => { if (el) { el.style.height = 'auto'; el.style.height = `${el.scrollHeight}px` } }}
-            onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); (bodyRef.current ?? (e.currentTarget.closest('.doc')?.querySelector('.list-edit-row input') as HTMLElement | null))?.focus() } }} />
+            onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); (bodyRef.current ?? (e.currentTarget.closest('.doc')?.querySelector('.list-edit-row textarea') as HTMLElement | null))?.focus() } }} />
         </label>
 
         {!isList ? (
@@ -212,24 +217,24 @@ export function NoteEditor({ note: initial, onClose }: { note: Note; onClose: ()
             onFocus={() => setPanel((p) => (p === 'color' ? null : p))} />
         ) : (
           <div className="list doc-list">
+            <div className="list-edit-row add-row">
+              <span className="circle-check add" aria-hidden="true"><IconPlus size={15} /></span>
+              <label style={{ flex: 1, display: 'flex' }}><span className="sr-only">משימה חדשה</span>
+                <AutoText className="item-input" value={newItem} placeholder="הוסף משימה…" enterKeyHint="enter"
+                  onChange={(e) => setNewItem(e.target.value)} onEnter={addItem} onBlur={addItem} /></label>
+            </div>
             {open.map((i) => (
               <div key={i.id} className={`list-edit-row item-in${checking.includes(i.id) ? ' checking' : ''}`}>
                 <button className={`circle-check${checking.includes(i.id) ? ' on burst' : ''}`} aria-label={`סמן: ${i.text}`} onClick={() => checkItem(i.id)}>
                   {checking.includes(i.id) && <IconCheck size={16} />}
                 </button>
                 {checking.includes(i.id)
-                  ? <span className="item-text" style={{ fontSize: 18, marginInlineEnd: 'auto', minHeight: 48, lineHeight: '48px' }}>{i.text}</span>
+                  ? <span className="item-text item-text-check">{i.text}</span>
                   : <label style={{ flex: 1, display: 'flex' }}><span className="sr-only">פריט</span>
-                      <input type="text" value={i.text} onChange={(e) => patchItem(i.id, { text: e.target.value })} /></label>}
+                      <AutoText className="item-input" value={i.text} onChange={(e) => patchItem(i.id, { text: e.target.value })} /></label>}
                 <button className="icon-btn ghost small" aria-label={`מחק: ${i.text}`} onClick={() => patch({ items: note.items.filter((x) => x.id !== i.id) })}><IconClose size={18} /></button>
               </div>
             ))}
-            <div className="list-edit-row">
-              <span className="circle-check add" aria-hidden="true"><IconPlus size={14} /></span>
-              <label style={{ flex: 1, display: 'flex' }}><span className="sr-only">פריט חדש</span>
-                <input type="text" value={newItem} placeholder="הוסף פריט…" enterKeyHint="enter"
-                  onChange={(e) => setNewItem(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addItem() } }} onBlur={addItem} /></label>
-            </div>
             {doneItems.length > 0 && (
               <>
                 <div className="done-head">
@@ -239,7 +244,7 @@ export function NoteEditor({ note: initial, onClose }: { note: Note; onClose: ()
                 {doneItems.map((i) => (
                   <div key={i.id} className="list-edit-row done item-in">
                     <button className="circle-check on" aria-label={`בטל סימון: ${i.text}`} onClick={() => patchItem(i.id, { done: false })}><IconCheck size={16} /></button>
-                    <label style={{ flex: 1, display: 'flex' }}><span className="sr-only">פריט</span><input type="text" value={i.text} onChange={(e) => patchItem(i.id, { text: e.target.value })} /></label>
+                    <label style={{ flex: 1, display: 'flex' }}><span className="sr-only">פריט</span><AutoText className="item-input" value={i.text} onChange={(e) => patchItem(i.id, { text: e.target.value })} /></label>
                   </div>
                 ))}
               </>
