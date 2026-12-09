@@ -16,14 +16,14 @@ function shortDate(iso: string) {
   return new Intl.DateTimeFormat('he-IL', { day: '2-digit', month: '2-digit', year: 'numeric' }).format(d)
 }
 
-export function NoteRow({ n, onOpen }: { n: Note; onOpen: () => void }) {
+export function NoteRow({ n, onOpen, selected }: { n: Note; onOpen: () => void; selected?: boolean }) {
   const saved = useJustSaved(n.id)
   const doneCount = n.items.filter((i) => i.done).length
   const preview = n.kind === 'list'
     ? (n.items.length ? `${doneCount}/${n.items.length} · ${n.items.filter((i) => !i.done).map((i) => i.text).join(', ') || 'הכל סומן'}` : 'רשימה ריקה')
     : (toPlain(n.body).replace(/\s+/g, ' ').trim() || 'אין טקסט נוסף')
   return (
-    <button className={`note-row${savedClass(saved)}`} onClick={onOpen}>
+    <button className={`note-row${savedClass(saved)}`} aria-current={selected ? 'true' : undefined} onClick={onOpen}>
       {n.color !== 'white' && <span className="note-dot" style={{ background: `var(--c-${n.color}-ink, var(--c-${n.color}))` }} aria-hidden="true" />}
       <span className="note-row-main">
         <span className="note-row-title">
@@ -53,7 +53,7 @@ function groups(list: Note[]): [string, Note[]][] {
   return [...out]
 }
 
-export function NotesScreen({ onNew, onOpen }: { onNew: (kind: Note['kind']) => void; onOpen: (n: Note) => void }) {
+export function NotesScreen({ onNew, onOpen, selectedId }: { onNew: (kind: Note['kind']) => void; onOpen: (n: Note) => void; selectedId?: string }) {
   const notes = useStore((s) => s.notes)
   const [q, setQ] = useState('')
   const [filter, setFilter] = useState<Filter>('all')
@@ -94,7 +94,7 @@ export function NotesScreen({ onNew, onOpen }: { onNew: (kind: Note['kind']) => 
         ? groups(shown).map(([label, items]) => (
             <section key={`${filter}-${label}`} className="section swap-in">
               <h2 className="group-title">{label}</h2>
-              <div className={`card grouped${label === 'מוצמדים' ? ' loop-stroke' : ''}`}>{items.map((n) => <NoteRow key={n.id} n={n} onOpen={() => onOpen(n)} />)}</div>
+              <div className={`card grouped${label === 'מוצמדים' ? ' loop-stroke' : ''}`}>{items.map((n) => <NoteRow key={n.id} n={n} selected={n.id === selectedId} onOpen={() => onOpen(n)} />)}</div>
             </section>
           ))
         : <p className="empty">{needle ? 'לא נמצא כלום.' : 'עוד אין כאן פתקים.\nלחץ על + כדי להתחיל.'}</p>}

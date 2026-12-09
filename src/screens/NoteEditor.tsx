@@ -49,10 +49,26 @@ export function NoteEditor({ note: initial, onClose }: { note: Note; onClose: ()
 
   // Autosave (debounced) so nothing is lost even if the app is closed mid-typing.
   useEffect(() => {
-    if (empty) return
+    if (empty || note === initial) return // just opening a note must not change its date or order
     const t = setTimeout(() => saveNote(note), 600)
     return () => clearTimeout(t)
-  }, [note, empty])
+  }, [note, empty, initial])
+
+  // Leaving without Save/Back (on the computer: picking another note or screen) still keeps what was written.
+  const closing = useRef(false)
+  const latest = useRef({ note, newItem })
+  latest.current = { note, newItem }
+  useEffect(() => () => {
+    if (closing.current) return
+    const { note: n, newItem: extra } = latest.current
+    const t = extra.trim()
+    const items = t ? [...n.items, { id: uid(), text: t, done: false }] : n.items
+    const body = n.kind === 'list' ? n.body : (htmlEmpty(n.body) ? '' : sanitize(n.body))
+    const pick = (x: Note) => JSON.stringify([x.title, x.kind === 'list' ? '' : x.body, x.items, x.color, x.pinned])
+    const next = { ...n, body, items }
+    if (!next.title.trim() && !items.length && !body) return
+    if (pick(next) !== pick({ ...initial, body: initial.kind === 'list' ? initial.body : (htmlEmpty(initial.body) ? '' : sanitize(initial.body)) })) saveNote(next, { quiet: true })
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   // Which styles apply at the caret (to light up the toolbar buttons).
   useEffect(() => {
@@ -73,16 +89,19 @@ export function NoteEditor({ note: initial, onClose }: { note: Note; onClose: ()
     return { ...note, body: htmlEmpty(body) ? '' : body, items: t ? [...note.items, { id: uid(), text: t, done: false }] : note.items }
   }
   function done() {
+    closing.current = true
     if (!empty) { saveNote(current()); toast(isList ? 'הרשימה נשמרה' : 'הפתק נשמר') }
     dismiss()
   }
   /** Back / edge swipe: keep what was written (never lose text). */
   function back() {
+    closing.current = true
     if (!empty) saveNote(current())
     dismiss()
   }
   /** Discard a brand-new note. */
   function discard() {
+    closing.current = true
     if (getState().notes.some((n) => n.id === note.id)) deleteNote(note.id)
     dismiss()
   }
@@ -107,6 +126,7 @@ export function NoteEditor({ note: initial, onClose }: { note: Note; onClose: ()
     setNewItem('')
   }
   function remove() {
+    closing.current = true
     deleteNote(note.id)
     toast(isList ? 'הרשימה נמחקה' : 'הפתק נמחק', () => saveNote({ ...current(), deleted: false }))
     dismiss()
