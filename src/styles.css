@@ -1024,3 +1024,17 @@ html.desk .app[data-tab="notes"] .pw-row-open { min-height: 62px; }
 .today-item .item-text { padding: 15px 0; line-height: 1.45; }
 .today-item > .circle-check { margin-top: 14px; }
 .list-edit-row + .list-edit-row { margin-top: 0; }
+
+/* "add task" row: first in the list, clearly an action */
+.add-row .circle-check.add { border: none; background: var(--accent); color: #fff; }
+.add-row .item-input::placeholder { color: var(--accent); font-weight: 600; opacity: 1; }
+.add-row .item-input:focus::placeholder { color: #A3A6AF; font-weight: 400; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .add-row .circle-check.add { background: var(--matte-white); color: #141416; } :root:not([data-theme="light"]) .add-row .item-input::placeholder { color: var(--matte-white); } }
+:root[data-theme="dark"] .add-row .circle-check.add { background: var(--matte-white); color: #141416; }
+:root[data-theme="dark"] .add-row .item-input::placeholder { color: var(--matte-white); }
+
+/* full-screen page: the shell stays put, only .page-scroll scrolls, so the floating toolbar never moves with the content */
+.page { overflow: hidden; }
+.page-scroll { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+.page-toolbar { position: absolute; }
+.page.map-page .page-scroll { overflow: hidden; position: relative; }

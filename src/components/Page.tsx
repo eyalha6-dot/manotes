@@ -1,19 +1,41 @@
 import { useEffect, useRef, type ReactNode } from 'react'
 import { useDesktop } from '../desktop'
 
-/** Distance (px) of the iOS keyboard from the bottom, so floating toolbars sit above it. */
-export function useKeyboardInset(ref: React.RefObject<HTMLElement | null>) {
+/**
+ * Distance (px) of the iOS keyboard from the bottom, so floating toolbars sit above it.
+ * Only while something is being typed into: iOS can leave the visual viewport values stale after
+ * the keyboard closes or while scrolling, which used to leave the toolbar stuck mid-screen.
+ */
+export function useKeyboardInset(ref: React.RefObject<HTMLElement | null>, scrollRef?: React.RefObject<HTMLElement | null>) {
   useEffect(() => {
     const vv = window.visualViewport
     if (!vv) return
-    const update = () => {
-      const inset = Math.max(0, window.innerHeight - vv.height - vv.offsetTop)
-      ref.current?.style.setProperty('--kb', `${inset}px`)
+    const typing = () => {
+      const a = document.activeElement as HTMLElement | null
+      return !!a && (a.isContentEditable || a.tagName === 'TEXTAREA' || (a.tagName === 'INPUT' && !['checkbox', 'radio', 'button', 'range'].includes((a as HTMLInputElement).type)))
     }
+    let raf = 0
+    const update = () => {
+      cancelAnimationFrame(raf)
+      raf = requestAnimationFrame(() => {
+        const raw = window.innerHeight - vv.height - Math.max(0, vv.offsetTop)
+        const inset = typing() && raw > 80 ? Math.round(raw) : 0
+        ref.current?.style.setProperty('--kb', `${inset}px`)
+      })
+    }
+    const later = () => { update(); setTimeout(update, 120); setTimeout(update, 420) }
     update()
     vv.addEventListener('resize', update); vv.addEventListener('scroll', update)
-    return () => { vv.removeEventListener('resize', update); vv.removeEventListener('scroll', update) }
-  }, [ref])
+    document.addEventListener('focusin', later); document.addEventListener('focusout', later)
+    const el = scrollRef?.current ?? ref.current
+    el?.addEventListener('scroll', update, { passive: true })
+    return () => {
+      cancelAnimationFrame(raf)
+      vv.removeEventListener('resize', update); vv.removeEventListener('scroll', update)
+      document.removeEventListener('focusin', later); document.removeEventListener('focusout', later)
+      el?.removeEventListener('scroll', update)
+    }
+  }, [ref, scrollRef])
 }
 
 /**
@@ -24,9 +46,10 @@ export function Page({ label, onBack, leaving, top, children, toolbar, className
   className?: string; label: string; onBack: () => void; leaving: boolean; top: ReactNode; children: ReactNode; toolbar?: ReactNode
 }) {
   const ref = useRef<HTMLDivElement>(null)
+  const scrollRef = useRef<HTMLDivElement>(null)
   const backRef = useRef(onBack); backRef.current = onBack
   const desk = useDesktop()
-  useKeyboardInset(ref)
+  useKeyboardInset(ref, scrollRef)
 
   useEffect(() => {
     document.documentElement.classList.add('sheet-open')
@@ -61,8 +84,11 @@ export function Page({ label, onBack, leaving, top, children, toolbar, className
   return (
     <div ref={ref} className={`page${className ? ` ${className}` : ''}${leaving ? ' leaving' : ''}`} role="dialog" aria-modal={!desk} aria-label={label}
       onTouchStart={onTouchStart} onTouchMove={onTouchMove} onTouchEnd={onTouchEnd} onTouchCancel={onTouchEnd}>
-      <div className="page-top">{top}</div>
-      <div className="page-body">{children}</div>
+      {/* Only this part scrolls; the toolbar sits outside it so it can never ride along with the content. */}
+      <div className="page-scroll" ref={scrollRef}>
+        <div className="page-top">{top}</div>
+        <div className="page-body">{children}</div>
+      </div>
       {toolbar && <div className="page-toolbar">{toolbar}</div>}
     </div>
   )

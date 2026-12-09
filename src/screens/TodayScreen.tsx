@@ -1,8 +1,9 @@
 import { useState } from 'react'
 import type { Note, Reminder } from '../types'
-import { IconBell, IconCheck, IconList, IconMic, IconNote, IconSparkle } from '../components/Icons'
+import { IconBell, IconCheck, IconList, IconMic, IconNote, IconPlus, IconSparkle } from '../components/Icons'
+import { AutoText } from '../components/AutoText'
 import { getState, saveNote, useJustSaved, useStore } from '../store'
-import { fmtFullDate, greeting, savedClass } from '../util'
+import { fmtFullDate, greeting, savedClass, uid } from '../util'
 import { useNickname } from '../nickname'
 import { ReminderRow } from './ReminderRow'
 
@@ -19,6 +20,7 @@ export function TodayScreen({ onNewReminder, onNewNote, onOpenReminder, onOpenNo
   const sync = useStore((s) => s.sync)
   const nick = useNickname()
   const [checking, setChecking] = useState<string[]>([])
+  const [quick, setQuick] = useState('')
   const now = new Date()
 
   const upcoming = reminders.filter((r) => !r.deleted && !r.done && r.kind !== 'timer').sort((a, b) => a.due_at.localeCompare(b.due_at)).slice(0, 3)
@@ -27,6 +29,16 @@ export function TodayScreen({ onNewReminder, onNewNote, onOpenReminder, onOpenNo
   const listSaved = useJustSaved(list?.id ?? '')
   // Natural order: items don't jump around when checked here.
   const listItems = list ? list.items.slice(0, 6) : []
+  /** Quick add from the Today card: the new task goes to the top of the list. */
+  function addQuick() {
+    const text = quick.trim()
+    if (!text || !list) return
+    const cur = getState().notes.find((n) => n.id === list.id)
+    if (!cur) return
+    saveNote({ ...cur, items: [{ id: uid(), text, done: false }, ...cur.items] })
+    setQuick('')
+    navigator.vibrate?.(8)
+  }
 
   return (
     <>
@@ -65,7 +77,12 @@ export function TodayScreen({ onNewReminder, onNewNote, onOpenReminder, onOpenNo
             <button className="link" onClick={() => onOpenNote(list)}>{list.items.filter((i) => i.done).length} מתוך {list.items.length}</button>
           </div>
           <div className={`card list${savedClass(listSaved)}`} style={{ padding: '4px 0' }}>
-            {listItems.length === 0 && <button className="row-main empty" onClick={() => onOpenNote(list)}>הרשימה ריקה. לחץ להוספה.</button>}
+            <div className="list-edit-row today-item add-row">
+              <span className="circle-check add" aria-hidden="true"><IconPlus size={15} /></span>
+              <label style={{ flex: 1, display: 'flex' }}><span className="sr-only">משימה חדשה ב{list.title || 'רשימה'}</span>
+                <AutoText className="item-input" value={quick} placeholder="הוסף משימה…" enterKeyHint="done"
+                  onChange={(e) => setQuick(e.target.value)} onEnter={addQuick} onBlur={addQuick} /></label>
+            </div>
             {listItems.map((i) => {
               const anim = checking.includes(i.id)
               const toggle = () => {
