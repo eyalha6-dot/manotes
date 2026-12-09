@@ -1,4 +1,5 @@
 import { useEffect, useRef, type ReactNode } from 'react'
+import { useDesktop } from '../desktop'
 
 /** Distance (px) of the iOS keyboard from the bottom, so floating toolbars sit above it. */
 export function useKeyboardInset(ref: React.RefObject<HTMLElement | null>) {
@@ -24,6 +25,7 @@ export function Page({ label, onBack, leaving, top, children, toolbar, className
 }) {
   const ref = useRef<HTMLDivElement>(null)
   const backRef = useRef(onBack); backRef.current = onBack
+  const desk = useDesktop()
   useKeyboardInset(ref)
 
   useEffect(() => {
@@ -57,7 +59,7 @@ export function Page({ label, onBack, leaving, top, children, toolbar, className
   }
 
   return (
-    <div ref={ref} className={`page${className ? ` ${className}` : ''}${leaving ? ' leaving' : ''}`} role="dialog" aria-modal="true" aria-label={label}
+    <div ref={ref} className={`page${className ? ` ${className}` : ''}${leaving ? ' leaving' : ''}`} role="dialog" aria-modal={!desk} aria-label={label}
       onTouchStart={onTouchStart} onTouchMove={onTouchMove} onTouchEnd={onTouchEnd} onTouchCancel={onTouchEnd}>
       <div className="page-top">{top}</div>
       <div className="page-body">{children}</div>

@@ -15,6 +15,10 @@ import { WeatherScreen } from './screens/WeatherScreen'
 import { getState, rollRepeating } from './store'
 import { alertTime } from './util'
 import { tickTimers } from './clock'
+import { Sidebar, SHORTCUTS } from './components/Sidebar'
+import { Sheet } from './components/Sheet'
+import { IconNote } from './components/Icons'
+import { typingIn, useDesktop } from './desktop'
 
 const TABS: Tab[] = ['today', 'reminders', 'notes', 'clock', 'weather']
 const tabFromHash = (): Tab => { const h = location.hash.slice(1) as Tab; return TABS.includes(h) ? h : 'today' }
@@ -48,6 +52,8 @@ export function App() {
   const [note, setNote] = useState<Note | null>(null)
   const [settings, setSettings] = useState(false)
   const [assistant, setAssistant] = useState(false)
+  const [keys, setKeys] = useState(false)
+  const desk = useDesktop()
   useInAppAlerts()
 
   useEffect(() => {
@@ -55,12 +61,49 @@ export function App() {
     window.addEventListener('hashchange', onHash)
     return () => window.removeEventListener('hashchange', onHash)
   }, [])
-  const go = (t: Tab) => { location.hash = t === 'today' ? '' : t; setTab(t); window.scrollTo(0, 0) }
+  const go = useCallback((t: Tab) => {
+    location.hash = t === 'today' ? '' : t; setTab(t); window.scrollTo(0, 0)
+    // On the computer the sidebar stays visible, so leaving a screen closes the open note (it saves itself).
+    if (document.documentElement.classList.contains('desk')) setNote(null)
+  }, [])
+
+  // Notes on the computer: list on one side, the open note beside it (like Apple Notes on the Mac).
+  const split = desk && tab === 'notes'
+  useEffect(() => { document.documentElement.classList.toggle('notes-split', split) }, [split])
+
+  // Keyboard shortcuts (computer). Single keys only fire when not typing.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+        const btns = document.querySelectorAll<HTMLButtonElement>('.sheet:not(.leaving) .save-btn:not(:disabled), .page:not(.leaving) .done-btn')
+        if (btns.length) { e.preventDefault(); btns[btns.length - 1].click() }
+        return
+      }
+      if (e.ctrlKey || e.metaKey || e.altKey || typingIn(e.target)) return
+      if (document.querySelector('.sheet:not(.leaving)')) return
+      const k = e.key.toLowerCase()
+      const n = Number(e.key)
+      if (n >= 1 && n <= TABS.length) { e.preventDefault(); go(TABS[n - 1]) }
+      else if (k === 'n' || k === 'מ') { e.preventDefault(); setNote(newNote('note')) }
+      else if (k === 'l' || k === 'ך') { e.preventDefault(); setNote(newNote('list')) }
+      else if (k === 'r' || k === 'ר') { e.preventDefault(); setReminder(newReminder()) }
+      else if (k === ',' || k === 'ת') { e.preventDefault(); setSettings(true) }
+      else if (e.key === '?') { e.preventDefault(); setKeys(true) }
+      else if (e.key === '/' || e.key === '.') {
+        e.preventDefault()
+        if (tabFromHash() !== 'notes') go('notes')
+        setTimeout(() => document.querySelector<HTMLInputElement>('.search input')?.focus(), 60)
+      }
+    }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [go])
 
   const closeReminder = useCallback(() => setReminder(null), [])
   const closeNote = useCallback(() => setNote(null), [])
   const closeSettings = useCallback(() => setSettings(false), [])
   const closeAssistant = useCallback(() => setAssistant(false), [])
+  const closeKeys = useCallback(() => setKeys(false), [])
   const openFromAssistant = useCallback((t: Applied['open']) => {
     const s = getState()
     if (t.kind === 'reminder') { const r = s.reminders.find((x) => x.id === t.id && !x.deleted); if (r) { setAssistant(false); setReminder(r) } }
@@ -69,19 +112,35 @@ export function App() {
 
   return (
     <>
-      <main className="app screen-in" key={tab}>
+      {desk && <Sidebar current={tab} onChange={go} onNewReminder={() => setReminder(newReminder())} onNewNote={(k) => setNote(newNote(k))}
+        onSettings={() => setSettings(true)} onShortcuts={() => setKeys(true)} />}
+      <main className="app screen-in" key={tab} data-tab={tab}>
         {tab === 'today' && <TodayScreen onNewReminder={() => setReminder(newReminder())} onNewNote={(k) => setNote(newNote(k))}
           onOpenReminder={setReminder} onOpenNote={setNote} onSettings={() => setSettings(true)} onAssistant={() => setAssistant(true)} goto={go} />}
         {tab === 'reminders' && <RemindersScreen onNew={() => setReminder(newReminder())} onOpen={setReminder} />}
-        {tab === 'notes' && <NotesScreen onNew={(k) => setNote(newNote(k))} onOpen={setNote} />}
+        {tab === 'notes' && <NotesScreen onNew={(k) => setNote(newNote(k))} onOpen={setNote} selectedId={split ? note?.id : undefined} />}
         {tab === 'clock' && <ClockScreen />}
         {tab === 'weather' && <WeatherScreen />}
       </main>
-      <TabBar current={tab} onChange={go} />
+      {!desk && <TabBar current={tab} onChange={go} />}
+      {split && !note && (
+        <div className="desk-empty" aria-hidden="true">
+          <IconNote size={44} />
+          <p>בחר פתק מהרשימה</p>
+          <span>או לחץ <kbd>N</kbd> לפתק חדש, <kbd>L</kbd> לרשימה חדשה</span>
+        </div>
+      )}
       {reminder && <ReminderEditor key={reminder.id} reminder={reminder} onClose={closeReminder} />}
       {note && <NoteEditor key={note.id} note={note} onClose={closeNote} />}
       {settings && <SettingsSheet onClose={closeSettings} />}
       {assistant && <AssistantSheet onClose={closeAssistant} onOpen={openFromAssistant} />}
+      {keys && (
+        <Sheet title="קיצורי מקלדת" onClose={closeKeys}>
+          <div className="card list keys-list">
+            {SHORTCUTS.map(([k, label]) => <div key={k} className="row"><span className="row-title" style={{ flex: 1 }}>{label}</span><kbd>{k}</kbd></div>)}
+          </div>
+        </Sheet>
+      )}
       <ToastHost />
     </>
   )
