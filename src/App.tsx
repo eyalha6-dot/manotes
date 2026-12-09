@@ -6,7 +6,9 @@ import { TodayScreen } from './screens/TodayScreen'
 import { RemindersScreen } from './screens/RemindersScreen'
 import { NotesScreen } from './screens/NotesScreen'
 import { ReminderEditor, newReminder } from './screens/ReminderEditor'
-import { NoteEditor, newNote } from './screens/NoteEditor'
+import { NoteEditor, newNote as newPlainNote } from './screens/NoteEditor'
+import { PasswordEditor } from './screens/PasswordEditor'
+import { newPassword } from './passwords'
 import { SettingsSheet } from './screens/SettingsSheet'
 import { AssistantSheet } from './screens/AssistantSheet'
 import type { Applied } from './assistant'
@@ -19,6 +21,8 @@ import { Sidebar, SHORTCUTS } from './components/Sidebar'
 import { Sheet } from './components/Sheet'
 import { IconNote } from './components/Icons'
 import { typingIn, useDesktop } from './desktop'
+
+const newNote = (kind: Note['kind']): Note => (kind === 'password' ? newPassword() : newPlainNote(kind))
 
 const TABS: Tab[] = ['today', 'reminders', 'notes', 'clock', 'weather']
 const tabFromHash = (): Tab => { const h = location.hash.slice(1) as Tab; return TABS.includes(h) ? h : 'today' }
@@ -86,6 +90,7 @@ export function App() {
       if (n >= 1 && n <= TABS.length) { e.preventDefault(); go(TABS[n - 1]) }
       else if (k === 'n' || k === 'מ') { e.preventDefault(); setNote(newNote('note')) }
       else if (k === 'l' || k === 'ך') { e.preventDefault(); setNote(newNote('list')) }
+      else if (k === 'p' || k === 'פ') { e.preventDefault(); setNote(newNote('password')) }
       else if (k === 'r' || k === 'ר') { e.preventDefault(); setReminder(newReminder()) }
       else if (k === ',' || k === 'ת') { e.preventDefault(); setSettings(true) }
       else if (e.key === '?') { e.preventDefault(); setKeys(true) }
@@ -131,7 +136,9 @@ export function App() {
         </div>
       )}
       {reminder && <ReminderEditor key={reminder.id} reminder={reminder} onClose={closeReminder} />}
-      {note && <NoteEditor key={note.id} note={note} onClose={closeNote} />}
+      {note && (note.kind === 'password'
+        ? <PasswordEditor key={note.id} note={note} onClose={closeNote} />
+        : <NoteEditor key={note.id} note={note} onClose={closeNote} />)}
       {settings && <SettingsSheet onClose={closeSettings} />}
       {assistant && <AssistantSheet onClose={closeAssistant} onOpen={openFromAssistant} />}
       {keys && (
