@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { Note } from '../types'
-import { IconChevron, IconKey, IconList, IconLock, IconNote, IconPlus, IconSearch, IconUserSm } from '../components/Icons'
+import { IconKey, IconList, IconLock, IconNote, IconPlus, IconSearch, IconUserSm } from '../components/Icons'
 import { CopyButton } from '../components/CopyButton'
 import { isPassword, letterOf, loginField, monogram, searchable, secretField, siteField } from '../passwords'
 import { toPlain } from '../richtext'
@@ -102,8 +102,9 @@ export function NotesScreen({ onNew, onOpen, selectedId }: { onNew: (kind: Note[
   const pwMode = filter === 'password'
   const live = notes.filter((n) => !n.deleted)
   const passwords = live.filter(isPassword)
+  const notesCount = live.length - passwords.length
   // Passwords live only in their own category: never mixed into the other lists.
-  const shown = (pwMode ? passwords : needle && filter === 'all' ? live : live.filter((n) => !isPassword(n)))
+  const shown = (pwMode ? passwords : live.filter((n) => !isPassword(n)))
     .filter((n) => pwMode || filter === 'all' || (filter === 'pinned' ? n.pinned : n.kind === filter))
     .filter((n) => !needle || (isPassword(n) ? searchable(n) : [n.title, toPlain(n.body), ...n.items.map((i) => i.text)]).some((t) => t.toLowerCase().includes(needle)))
     .sort((a, b) => Number(b.pinned) - Number(a.pinned) || b.updated_at.localeCompare(a.updated_at))
@@ -115,18 +116,25 @@ export function NotesScreen({ onNew, onOpen, selectedId }: { onNew: (kind: Note[
 
   return (
     <>
-      {pwMode && <button className="pw-back" onClick={() => { setFilter('all'); setQ('') }} aria-label="חזרה לכל הפתקים"><IconChevron size={20} /><span>פתקים</span></button>}
       <header className="header">
         <h1>{pwMode ? 'סיסמאות' : 'פתקים'}</h1>
         {pwMode
           ? <button className="icon-btn" aria-label="סיסמה חדשה" onClick={() => onNew('password')}><IconPlus /></button>
-          : <button className="icon-btn" aria-label="פתק, רשימה או סיסמה חדשים" aria-expanded={choosing} onClick={() => setChoosing((c) => !c)}><IconPlus /></button>}
+          : <button className="icon-btn" aria-label="פתק או רשימה חדשים" aria-expanded={choosing} onClick={() => setChoosing((c) => !c)}><IconPlus /></button>}
       </header>
+      <div className="section-switch" role="tablist" aria-label="חלק" data-on={pwMode ? 'pw' : 'notes'}>
+        <span className="section-switch-pill" aria-hidden="true" />
+        <button role="tab" aria-selected={!pwMode} onClick={() => { if (pwMode) { setFilter('all'); setQ('') } }}>
+          <IconNote size={19} /><span>פתקים</span><small>{notesCount}</small>
+        </button>
+        <button role="tab" aria-selected={pwMode} onClick={() => { if (!pwMode) { setFilter('password'); setQ(''); setChoosing(false) } }}>
+          <IconLock size={18} /><span>סיסמאות</span><small>{passwords.length}</small>
+        </button>
+      </div>
       {choosing && !pwMode && (
         <div className="new-choose">
           <button className="btn plain" onClick={() => { setChoosing(false); onNew('list') }}><IconList size={22} />רשימה</button>
           <button className="btn plain" onClick={() => { setChoosing(false); onNew('note') }}><IconNote size={22} />פתק</button>
-          <button className="btn plain" onClick={() => { setChoosing(false); onNew('password') }}><IconKey size={22} />סיסמה</button>
         </div>
       )}
       <label className="search">
@@ -137,14 +145,6 @@ export function NotesScreen({ onNew, onOpen, selectedId }: { onNew: (kind: Note[
       {!pwMode && <div className="chips" role="group" aria-label="סינון">
         {chips.map((c) => <button key={c.id} className="chip" aria-pressed={filter === c.id} onClick={() => setFilter(c.id)}>{c.label}</button>)}
       </div>}
-      {filter === 'all' && !needle && (
-        <button className="pw-folder swap-in" onClick={() => setFilter('password')}>
-          <span className="pw-folder-ico" aria-hidden="true"><IconLock size={22} /></span>
-          <span className="pw-folder-main"><strong>סיסמאות</strong><span>{passwords.length ? 'מוסתרות · העתקה בלחיצה' : 'מקום מסודר לכל הסיסמאות'}</span></span>
-          <span className="pw-folder-count">{passwords.length || ''}</span>
-          <IconChevron size={18} className="pw-folder-chev" />
-        </button>
-      )}
       {pwMode && passwords.length > 0 && !needle && (
         <p className="pw-tip swap-in">הקשה אחת מעתיקה: <IconKey size={15} /> סיסמה · <IconUserSm size={15} /> שם משתמש</p>
       )}
