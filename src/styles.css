@@ -1024,3 +1024,30 @@ html.desk .app[data-tab="notes"] .pw-row-open { min-height: 62px; }
 .today-item .item-text { padding: 15px 0; line-height: 1.45; }
 .today-item > .circle-check { margin-top: 14px; }
 .list-edit-row + .list-edit-row { margin-top: 0; }
+
+/* "add task" row: first in the list, clearly an action */
+.add-row .circle-check.add { border: none; background: var(--accent); color: #fff; }
+.add-row .item-input::placeholder { color: var(--accent); font-weight: 600; opacity: 1; }
+.add-row .item-input:focus::placeholder { color: #A3A6AF; font-weight: 400; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .add-row .circle-check.add { background: var(--matte-white); color: #141416; } :root:not([data-theme="light"]) .add-row .item-input::placeholder { color: var(--matte-white); } }
+:root[data-theme="dark"] .add-row .circle-check.add { background: var(--matte-white); color: #141416; }
+:root[data-theme="dark"] .add-row .item-input::placeholder { color: var(--matte-white); }
+
+/* full-screen page: the shell stays put, only .page-scroll scrolls, so the floating toolbar never moves with the content */
+.page { overflow: hidden; }
+.page-scroll { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+.page-toolbar { position: absolute; }
+.page.map-page .page-scroll { overflow: hidden; position: relative; }
+
+/* Passwords: big "add password" button at the top */
+.pw-add-btn { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 66px; padding: 12px 16px; border: 1.5px dashed color-mix(in srgb, var(--accent) 45%, transparent); border-radius: var(--radius);
+  background: color-mix(in srgb, var(--accent) 7%, var(--surface)); color: var(--ink); text-align: start; transition: transform .14s ease, background-color .2s ease; }
+.pw-add-btn:active { transform: scale(.985); }
+.pw-add-ico { width: 42px; height: 42px; border-radius: 12px; background: var(--accent); color: #fff; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.pw-add-main { display: flex; flex-direction: column; gap: 2px; }
+.pw-add-main strong { font-size: 17px; font-weight: 700; }
+.pw-add-main span { font-size: 14px; color: var(--muted); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .pw-add-btn { border-color: rgba(236,236,231,.3); background: color-mix(in srgb, #ECECE7 5%, var(--surface)); } :root:not([data-theme="light"]) .pw-add-ico { background: var(--matte-white); color: #141416; } }
+:root[data-theme="dark"] .pw-add-btn { border-color: rgba(236,236,231,.3); background: color-mix(in srgb, #ECECE7 5%, var(--surface)); }
+:root[data-theme="dark"] .pw-add-ico { background: var(--matte-white); color: #141416; }
+@media (hover: hover) and (pointer: fine) { .pw-add-btn:hover { background: color-mix(in srgb, var(--accent) 11%, var(--surface)); } }

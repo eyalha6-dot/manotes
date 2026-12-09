@@ -145,6 +145,12 @@ export function NotesScreen({ onNew, onOpen, selectedId }: { onNew: (kind: Note[
       {!pwMode && <div className="chips" role="group" aria-label="סינון">
         {chips.map((c) => <button key={c.id} className="chip" aria-pressed={filter === c.id} onClick={() => setFilter(c.id)}>{c.label}</button>)}
       </div>}
+      {pwMode && !needle && passwords.length > 0 && (
+        <button className="pw-add-btn swap-in" onClick={() => onNew('password')}>
+          <span className="pw-add-ico" aria-hidden="true"><IconPlus size={20} /></span>
+          <span className="pw-add-main"><strong>הוסף סיסמה</strong><span>שם השירות, שם משתמש וסיסמה</span></span>
+        </button>
+      )}
       {pwMode && passwords.length > 0 && !needle && (
         <p className="pw-tip swap-in">הקשה אחת מעתיקה: <IconKey size={15} /> סיסמה · <IconUserSm size={15} /> שם משתמש</p>
       )}
