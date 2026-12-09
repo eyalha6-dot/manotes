@@ -1051,3 +1051,7 @@ html.desk .app[data-tab="notes"] .pw-row-open { min-height: 62px; }
 :root[data-theme="dark"] .pw-add-btn { border-color: rgba(236,236,231,.3); background: color-mix(in srgb, #ECECE7 5%, var(--surface)); }
 :root[data-theme="dark"] .pw-add-ico { background: var(--matte-white); color: #141416; }
 @media (hover: hover) and (pointer: fine) { .pw-add-btn:hover { background: color-mix(in srgb, var(--accent) 11%, var(--surface)); } }
+
+/* empty fields follow the Hebrew layout (placeholder on the right, next to the +) */
+.item-input:placeholder-shown, .pw-notes textarea:placeholder-shown { text-align: right; }
+.doc-body:empty { direction: rtl; text-align: right; }
