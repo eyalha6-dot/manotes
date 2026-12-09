@@ -6,6 +6,7 @@ export interface Forecast {
   fetchedAt: number; tz: string
   current: { temp: number; feels: number; humidity: number; wind: number; code: number; isDay: boolean; windDir?: number; gusts?: number; uv?: number; pressure?: number; visibility?: number; clouds?: number; dew?: number }
   hourly: { time: string; temp: number; code: number; pop: number; isDay: boolean }[]
+  obs?: Obs
   daily: { date: string; code: number; max: number; min: number; pop: number; sunrise: string; sunset: string; uv?: number; rain?: number; models?: number; spread?: number; agree?: 'high' | 'mid' | 'low' }[]
 }
 
@@ -92,7 +93,7 @@ export async function fetchForecast(p: Place): Promise<Forecast> {
     hourly: 'temperature_2m,weather_code,precipitation_probability,is_day',
     daily: 'weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset,uv_index_max,precipitation_sum'
   }).toString()
-  const [r, ens] = await Promise.all([fetch(u), fetchModels(p).catch(() => null)])
+  const [r, ens, obs] = await Promise.all([fetch(u), fetchModels(p).catch(() => null), fetchObs(p).catch(() => null)])
   if (!r.ok) throw new Error(`weather ${r.status}`)
   const j = await r.json()
   const c = j.current
@@ -103,6 +104,7 @@ export async function fetchForecast(p: Place): Promise<Forecast> {
     daily: j.daily.time.map((d: string, i: number) => ({ date: d, code: j.daily.weather_code[i], max: j.daily.temperature_2m_max[i], min: j.daily.temperature_2m_min[i], pop: j.daily.precipitation_probability_max?.[i] ?? 0, sunrise: j.daily.sunrise[i], sunset: j.daily.sunset[i], uv: j.daily.uv_index_max?.[i], rain: j.daily.precipitation_sum?.[i] }))
   }
   if (ens) blend(f, ens)
+  if (obs) applyObs(f, obs)
   const store = readCache()
   const keep = new Set(places.list.map(keyOf))
   for (const k of Object.keys(store)) if (!keep.has(k)) delete store[k]
@@ -246,4 +248,41 @@ function blend(f: Forecast, m: Models) {
     // rain chance: average of the ensemble probability and the share of models that bring ≥1 mm
     day.pop = Math.round((day.pop + wet * 100) / 2)
   }
+}
+
+// ---- Real observations ----
+// The latest report from the nearest airport weather station (METAR, within 60 km, usually every 30-60 min),
+// fetched through our server. When there is one, "now" shows what is actually being measured, not the model.
+export interface Obs { station: string; icao: string; distKm: number; ageMin: number; temp: number | null; wx: string; clouds: { cover: string }[]; raw: string; at: number }
+const SUPA = import.meta.env.VITE_SUPABASE_URL as string | undefined
+async function fetchObs(p: Place): Promise<Obs | null> {
+  if (!SUPA) return null
+  const r = await fetch(`${SUPA}/functions/v1/observations?lat=${p.lat.toFixed(3)}&lon=${p.lon.toFixed(3)}`)
+  if (!r.ok) return null
+  const j = await r.json()
+  return j.obs ? { ...j.obs, at: Date.now() } : null
+}
+/** WMO-style weather code from a METAR present-weather string and cloud layers. */
+export function metarCode(wx: string, clouds: { cover: string }[]): number | null {
+  const w = ` ${wx} `
+  if (/TS/.test(w)) return 95
+  if (/SN|SG|PL/.test(w)) return /\+/.test(w) ? 75 : /-/.test(w) ? 71 : 73
+  if (/SHRA/.test(w)) return /\+SHRA/.test(w) ? 82 : 80
+  if (/RA/.test(w)) return /\+RA/.test(w) ? 65 : /-RA/.test(w) ? 61 : 63
+  if (/DZ/.test(w)) return 51
+  if (/FG/.test(w)) return 45
+  const covers = clouds.map((c) => c.cover)
+  if (covers.includes('OVC') || covers.includes('VV')) return 3
+  if (covers.includes('BKN')) return 2
+  if (covers.includes('SCT') || covers.includes('FEW')) return 1
+  if (covers.some((c) => ['CLR', 'SKC', 'NSC', 'NCD', 'CAVOK'].includes(c)) || covers.length === 0) return wx ? null : 0
+  return null
+}
+function applyObs(f: Forecast, o: Obs) {
+  if (o.ageMin > 90) return
+  f.obs = o
+  if (typeof o.temp === 'number') f.current.temp = o.temp
+  const code = metarCode(o.wx, o.clouds)
+  // trust the station for rain/snow/storm/fog; for plain clouds keep the model if it already says it is wet
+  if (code !== null && (code >= 45 || f.current.code < 45)) f.current.code = code
 }

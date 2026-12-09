@@ -95,6 +95,7 @@ export function WeatherScreen() {
             <WeatherIcon kind={d.kind} day={cur.isDay} size={84} tone="light" />
           </div>
           <span className="wx-label">{d.label}</span>
+          {data?.obs && <span className="wx-obs" title={data.obs.raw}><i />נמדד בתחנה {stationName(data.obs.station)} · לפני {Math.max(1, Math.round(data.obs.ageMin + (Date.now() - data.obs.at) / 60000))} דק׳</span>}
           <span className="wx-sub">מרגיש כמו {deg(cur.feels)} · לחות {Math.round(cur.humidity)}% · רוח {Math.round(cur.wind)} קמ״ש</span>
         </>}
         {!data && !loading && error && <span className="wx-label">{error}</span>}
@@ -228,6 +229,7 @@ function PlacePicker({ onDone }: { onDone: () => void }) {
   )
 }
 
+const stationName = (s: string) => s.split(',')[0].split('/')[0].trim()
 const AGREE = { high: 'המודלים מסכימים: תחזית בטוחה', mid: 'הסכמה חלקית בין המודלים', low: 'המודלים חלוקים: תחזית לא ודאית' } as const
 const uvLabel = (u: number) => u < 3 ? 'נמוך' : u < 6 ? 'בינוני' : u < 8 ? 'גבוה' : u < 11 ? 'גבוה מאוד' : 'קיצוני'
 const dirName = (deg: number) => ['צפון', 'צפון־מזרח', 'מזרח', 'דרום־מזרח', 'דרום', 'דרום־מערב', 'מערב', 'צפון־מערב'][Math.round(deg / 45) % 8]
