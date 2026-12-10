@@ -12,6 +12,7 @@ export default defineConfig({
       filename: 'sw.ts',
       registerType: 'autoUpdate',
       injectRegister: false,
+      injectManifest: { globPatterns: ['**/*.{js,css,html,woff2,png,svg,ico}'] },
       manifest: {
         name: 'MaNotes',
         short_name: 'MaNotes',
