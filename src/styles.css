@@ -1145,3 +1145,11 @@ html.desk .app[data-tab="notes"] .pw-row-open { min-height: 62px; }
 .star-btn.on .star-ico { animation: star-pop .42s var(--spring); }
 @keyframes star-pop { 0% { transform: scale(.5) rotate(-30deg); } 60% { transform: scale(1.25) rotate(8deg); } 100% { transform: none; } }
 .today-item > .star-btn { margin-top: 4px; margin-inline-start: -6px; }
+
+/* ---- Main tasks board ---- */
+.task-wrap { display: grid; grid-template-rows: 1fr; transition: grid-template-rows .38s cubic-bezier(.4,0,.2,1), opacity .3s ease, transform .38s cubic-bezier(.4,0,.2,1); }
+.task-wrap > * { min-height: 0; overflow: hidden; }
+.task-wrap.leaving { grid-template-rows: 0fr; opacity: 0; transform: translateX(-24px); }
+.task-wrap { animation: task-in .38s var(--spring) backwards; }
+@keyframes task-in { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+.tasks-empty { padding: 18px 20px 20px; color: var(--muted); font-size: 15px; font-weight: 600; text-align: center; animation: fade-in .4s ease both; }

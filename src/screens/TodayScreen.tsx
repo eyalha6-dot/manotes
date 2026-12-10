@@ -12,6 +12,7 @@ import { ReminderRow } from './ReminderRow'
 
 // The AI assistant is on hold until Eyal adds an Anthropic API key (see README).
 const ASSISTANT_ENABLED = false
+const MAIN_TITLE = 'המשימות שלי'
 
 export function TodayScreen({ onNewReminder, onNewNote, onOpenReminder, onOpenNote, onSettings, onAssistant, goto }: {
   onNewReminder: () => void; onNewNote: (k: Note['kind']) => void
@@ -28,39 +29,49 @@ export function TodayScreen({ onNewReminder, onNewNote, onOpenReminder, onOpenNo
 
   const upcoming = reminders.filter((r) => !r.deleted && !r.done && r.kind !== 'timer').sort((a, b) => a.due_at.localeCompare(b.due_at)).slice(0, 3)
   const lists = notes.filter((n) => !n.deleted && n.kind === 'list')
-  const list = lists.sort((a, b) => Number(b.pinned) - Number(a.pinned) || b.updated_at.localeCompare(a.updated_at))[0]
-  const listSaved = useJustSaved(list?.id ?? '')
-  // Natural order: items don't jump around when checked here.
-  // Starred (priority) tasks first; otherwise natural order, so items don't jump when checked here.
-  const listItems = list ? starredFirst(list.items).slice(0, 6) : []
-  function toggleStar(id: string) {
-    if (!list) return
-    const cur = getState().notes.find((n) => n.id === list.id)
-    if (!cur) return
+  // The main tasks board: one list note (synced like any list) that lives on the home screen.
+  const main = lists.find((n) => n.title.trim() === MAIN_TITLE)
+  const mainSaved = useJustSaved(main?.id ?? '')
+  const [leaving, setLeaving] = useState<string[]>([])
+  const open = main ? starredFirst(main.items.filter((i) => !i.done)) : []
+  const doneCount = main ? main.items.filter((i) => i.done).length : 0
+
+  const mutate = (fn: (items: Note['items']) => Note['items'], quiet = true) => {
+    const cur = main && getState().notes.find((n) => n.id === main.id)
+    if (cur) saveNote({ ...cur, items: fn(cur.items) }, { quiet })
+  }
+  function toggleStar(id: string) { navigator.vibrate?.(8); mutate((items) => items.map((x) => (x.id === id ? { ...x, star: !x.star } : x))) }
+  /** Check off: tick + strike, then the row folds away and the task is kept as done (with undo). */
+  function complete(id: string, text: string) {
+    if (checking.includes(id) || leaving.includes(id)) return
     navigator.vibrate?.(8)
-    saveNote({ ...cur, items: cur.items.map((x) => (x.id === id ? { ...x, star: !x.star } : x)) }, { quiet: true })
+    setChecking((c) => [...c, id])
+    setTimeout(() => setLeaving((l) => [...l, id]), 520)
+    setTimeout(() => {
+      mutate((items) => items.map((x) => (x.id === id ? { ...x, done: true } : x)))
+      setChecking((c) => c.filter((x) => x !== id)); setLeaving((l) => l.filter((x) => x !== id))
+      toast(`בוצע: ${text}`, () => mutate((items) => items.map((x) => (x.id === id ? { ...x, done: false } : x))))
+    }, 900)
   }
   function removeItem(id: string) {
-    if (!list) return
-    const cur = getState().notes.find((n) => n.id === list.id)
+    const cur = main && getState().notes.find((n) => n.id === main.id)
     if (!cur) return
     const idx = cur.items.findIndex((x) => x.id === id), it = cur.items[idx]
     if (!it) return
-    saveNote({ ...cur, items: cur.items.filter((x) => x.id !== id) }, { quiet: true })
-    toast('המשימה נמחקה', () => {
-      const now = getState().notes.find((n) => n.id === list.id)
-      if (!now) return
-      const items = now.items.filter((x) => x.id !== id); items.splice(Math.min(idx, items.length), 0, it)
-      saveNote({ ...now, items }, { quiet: true })
-    })
+    mutate((items) => items.filter((x) => x.id !== id))
+    toast('המשימה נמחקה', () => mutate((items) => { const next = items.filter((x) => x.id !== id); next.splice(Math.min(idx, next.length), 0, it); return next }))
   }
-  /** Quick add from the Today card: the new task goes to the top of the list. */
+  /** Quick add: new task at the top. The board is created with its first task. */
   function addQuick() {
     const text = quick.trim()
-    if (!text || !list) return
-    const cur = getState().notes.find((n) => n.id === list.id)
-    if (!cur) return
-    saveNote({ ...cur, items: [{ id: uid(), text, done: false }, ...cur.items] })
+    if (!text) return
+    const item = { id: uid(), text, done: false }
+    const cur = main && getState().notes.find((n) => n.id === main.id)
+    if (cur) saveNote({ ...cur, items: [item, ...cur.items] })
+    else {
+      const t = new Date().toISOString()
+      saveNote({ id: uid(), kind: 'list', title: MAIN_TITLE, body: '', items: [item], color: 'white', pinned: false, deleted: false, created_at: t, updated_at: t })
+    }
     setQuick('')
     navigator.vibrate?.(8)
   }
@@ -95,46 +106,41 @@ export function TodayScreen({ onNewReminder, onNewNote, onOpenReminder, onOpenNo
           : <div className="card empty">אין תזכורות קרובות. זמן טוב לנשום.</div>}
       </section>
 
-      {list && (
-        <section className="section">
-          <div className="section-head">
-            <h2>{list.title || 'רשימה'}</h2>
-            <button className="link" onClick={() => onOpenNote(list)}>{list.items.filter((i) => i.done).length} מתוך {list.items.length}</button>
+      <section className="section">
+        <div className="section-head">
+          <h2>המשימות שלי</h2>
+          {main && <button className="link" onClick={() => onOpenNote(main)}>{open.length ? `${open.length} פתוחות` : 'הכל'}{doneCount ? ` · ${doneCount} בוצעו` : ''}</button>}
+        </div>
+        <div className={`card list tasks-board${savedClass(mainSaved)}`} style={{ padding: '4px 0' }}>
+          <div className="list-edit-row today-item add-row">
+            <span className="circle-check add" aria-hidden="true"><IconPlus size={15} /></span>
+            <label style={{ flex: 1, display: 'flex' }}><span className="sr-only">משימה חדשה</span>
+              <AutoText className="item-input" value={quick} placeholder="הוסף משימה…" enterKeyHint="done"
+                onChange={(e) => setQuick(e.target.value)} onEnter={addQuick} onBlur={addQuick} /></label>
           </div>
-          <div className={`card list${savedClass(listSaved)}`} style={{ padding: '4px 0' }}>
-            <div className="list-edit-row today-item add-row">
-              <span className="circle-check add" aria-hidden="true"><IconPlus size={15} /></span>
-              <label style={{ flex: 1, display: 'flex' }}><span className="sr-only">משימה חדשה ב{list.title || 'רשימה'}</span>
-                <AutoText className="item-input" value={quick} placeholder="הוסף משימה…" enterKeyHint="done"
-                  onChange={(e) => setQuick(e.target.value)} onEnter={addQuick} onBlur={addQuick} /></label>
-            </div>
-            {listItems.map((i) => {
-              const anim = checking.includes(i.id)
-              const toggle = () => {
-                const cur = getState().notes.find((n) => n.id === list.id)
-                if (!cur) return
-                const nowDone = !i.done
-                if (nowDone) { navigator.vibrate?.(8); setChecking((c) => [...c, i.id]); setTimeout(() => setChecking((c) => c.filter((x) => x !== i.id)), 700) }
-                else setChecking((c) => c.filter((x) => x !== i.id))
-                saveNote({ ...cur, items: cur.items.map((x) => (x.id === i.id ? { ...x, done: nowDone } : x)) }, { quiet: true })
-              }
-              return (
-                <SwipeRow key={i.id} onDelete={() => removeItem(i.id)}>
-                <div className={`list-edit-row today-item${anim ? ' just-checked' : ''}${i.done ? ' done' : ''}`} style={{ minHeight: 48 }}>
-                  <button className={`circle-check${i.done ? ' on' : ' off'}${anim ? ' burst' : ''}`} aria-label={i.done ? `בטל סימון: ${i.text}` : `סמן: ${i.text}`} onClick={toggle}>
-                    {i.done && <IconCheck size={16} />}
-                  </button>
-                  <span className="item-text" style={{ fontSize: 17, marginInlineEnd: 'auto', color: i.done ? 'var(--muted)' : undefined, textDecoration: i.done && !anim ? 'line-through' : undefined }}>{i.text}</span>
-                  <StarButton on={!!i.star} text={i.text} onToggle={() => toggleStar(i.id)} />
-                </div>
+          {open.map((i) => {
+            const anim = checking.includes(i.id), out = leaving.includes(i.id)
+            return (
+              <div key={i.id} className={`task-wrap${out ? ' leaving' : ''}`}>
+                <SwipeRow onDelete={() => removeItem(i.id)}>
+                  <div className={`list-edit-row today-item${anim ? ' just-checked' : ''}`} style={{ minHeight: 48 }}>
+                    <button className={`circle-check${anim ? ' on burst' : ' off'}`} aria-label={`סמן כבוצע: ${i.text}`} onClick={() => complete(i.id, i.text)}>
+                      {anim && <IconCheck size={16} />}
+                    </button>
+                    <span className="item-text" style={{ fontSize: 17, marginInlineEnd: 'auto' }}>{i.text}</span>
+                    <StarButton on={!!i.star} text={i.text} onToggle={() => toggleStar(i.id)} />
+                  </div>
                 </SwipeRow>
-              )
-            })}
-          </div>
-        </section>
-      )}
+              </div>
+            )
+          })}
+          {open.length === 0 && (
+            <div className="tasks-empty">{doneCount ? 'הכל בוצע. כל הכבוד 🎉' : 'כאן נמצאות המשימות שלך. כתוב משימה למעלה.'}</div>
+          )}
+        </div>
+      </section>
 
-      {!list && lists.length === 0 && notes.filter((n) => !n.deleted).length > 0 && (
+      {lists.length === 0 && notes.filter((n) => !n.deleted).length > 0 && (
         <button className="link" onClick={() => goto('notes')}>לכל הפתקים</button>
       )}
     </>
