@@ -250,39 +250,24 @@ function blend(f: Forecast, m: Models) {
   }
 }
 
-// ---- Real observations ----
-// The latest report from the nearest airport weather station (METAR, within 60 km, usually every 30-60 min),
-// fetched through our server. When there is one, "now" shows what is actually being measured, not the model.
-export interface Obs { station: string; icao: string; distKm: number; ageMin: number; temp: number | null; wx: string; clouds: { cover: string }[]; raw: string; at: number }
+// ---- Radar at the exact point ----
+// The latest radar image (RainViewer, every ~10 min, ≈1 km) is checked exactly at the place, through our server.
+// If the radar sees rain there right now, "now" says rain, whatever the model thought. Where there is no echo,
+// the model stays (some regions have no radar coverage, so "no echo" can't prove it is dry).
+export interface Obs { rain: boolean; level: number; ageMin: number; at: number }
 const SUPA = import.meta.env.VITE_SUPABASE_URL as string | undefined
 async function fetchObs(p: Place): Promise<Obs | null> {
   if (!SUPA) return null
-  const r = await fetch(`${SUPA}/functions/v1/observations?lat=${p.lat.toFixed(3)}&lon=${p.lon.toFixed(3)}`)
+  const r = await fetch(`${SUPA}/functions/v1/observations?lat=${p.lat.toFixed(4)}&lon=${p.lon.toFixed(4)}`)
   if (!r.ok) return null
   const j = await r.json()
-  return j.obs ? { ...j.obs, at: Date.now() } : null
-}
-/** WMO-style weather code from a METAR present-weather string and cloud layers. */
-export function metarCode(wx: string, clouds: { cover: string }[]): number | null {
-  const w = ` ${wx} `
-  if (/TS/.test(w)) return 95
-  if (/SN|SG|PL/.test(w)) return /\+/.test(w) ? 75 : /-/.test(w) ? 71 : 73
-  if (/SHRA/.test(w)) return /\+SHRA/.test(w) ? 82 : 80
-  if (/RA/.test(w)) return /\+RA/.test(w) ? 65 : /-RA/.test(w) ? 61 : 63
-  if (/DZ/.test(w)) return 51
-  if (/FG/.test(w)) return 45
-  const covers = clouds.map((c) => c.cover)
-  if (covers.includes('OVC') || covers.includes('VV')) return 3
-  if (covers.includes('BKN')) return 2
-  if (covers.includes('SCT') || covers.includes('FEW')) return 1
-  if (covers.some((c) => ['CLR', 'SKC', 'NSC', 'NCD', 'CAVOK'].includes(c)) || covers.length === 0) return wx ? null : 0
-  return null
+  return j.radar ? { ...j.radar, at: Date.now() } : null
 }
 function applyObs(f: Forecast, o: Obs) {
-  if (o.ageMin > 90) return
+  if (!o.rain || o.ageMin > 30) return
   f.obs = o
-  if (typeof o.temp === 'number') f.current.temp = o.temp
-  const code = metarCode(o.wx, o.clouds)
-  // trust the station for rain/snow/storm/fog; for plain clouds keep the model if it already says it is wet
-  if (code !== null && (code >= 45 || f.current.code < 45)) f.current.code = code
+  if (f.current.code < 51 || (f.current.code >= 71 && f.current.code <= 77)) {
+    // keep snow if the model says snow; otherwise show rain by radar intensity
+    if (!(f.current.code >= 71 && f.current.code <= 77)) f.current.code = o.level >= 3 ? 65 : o.level === 2 ? 63 : 61
+  }
 }

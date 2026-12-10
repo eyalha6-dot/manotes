@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Sheet } from '../components/Sheet'
 import { IconClose, IconHome, IconPin2, IconPlus, IconReset, IconSearch } from '../components/Icons'
+import { WeatherScene, moodOf } from '../components/WeatherScene'
 import MapPage, { MAP_LAYERS, type MapLayerId } from './WeatherMapPage'
 import { addPlace, deg, setHome, advice, describe, getMyLocation, localHourKey, removePlace, samePlace, searchCities, selectPlace, useForecast, usePlaces, type Kind, type Place } from '../weather'
 
@@ -56,8 +57,11 @@ export function WeatherScreen() {
   const lo = Math.min(...days.map((x) => x.min)), hi = Math.max(...days.map((x) => x.max))
   const tip = data ? advice(data, now) : null
 
+  const mood = cur && d ? moodOf(d.kind, cur.isDay, cur.temp) : null
+
   return (
     <>
+      {mood && <WeatherScene key={`${place.lat},${place.lon},${mood}`} mood={mood} />}
       {list.length > 0 && (
         <div className="wx-places" role="tablist" aria-label="מיקומים שמורים">
           {list.map((p, i) => (
@@ -95,7 +99,7 @@ export function WeatherScreen() {
             <WeatherIcon kind={d.kind} day={cur.isDay} size={84} tone="light" />
           </div>
           <span className="wx-label">{d.label}</span>
-          {data?.obs && <span className="wx-obs" title={data.obs.raw}><i />נמדד בתחנה {stationName(data.obs.station)} · לפני {Math.max(1, Math.round(data.obs.ageMin + (Date.now() - data.obs.at) / 60000))} דק׳</span>}
+          {data?.obs?.rain && <span className="wx-obs"><i />המכ״ם מראה גשם בדיוק כאן · לפני {Math.max(1, Math.round(data.obs.ageMin + (Date.now() - data.obs.at) / 60000))} דק׳</span>}
           <span className="wx-sub">מרגיש כמו {deg(cur.feels)} · לחות {Math.round(cur.humidity)}% · רוח {Math.round(cur.wind)} קמ״ש</span>
         </>}
         {!data && !loading && error && <span className="wx-label">{error}</span>}
@@ -125,11 +129,12 @@ export function WeatherScreen() {
           {days.map((x, i) => {
             const k = describe(x.code)
             const left = ((x.min - lo) / Math.max(1, hi - lo)) * 100, width = ((x.max - x.min) / Math.max(1, hi - lo)) * 100
+            const when = data ? rainWindow(data.hourly, x.date, i === 0 ? nowKey : '') : null
             return (
-              <div key={x.date} className="row wx-day" aria-label={`${dayName(x.date, i)}: ${k.label}, ${deg(x.min)} עד ${deg(x.max)}${x.pop >= 20 ? `, סיכוי לגשם ${x.pop}%` : ''}${x.agree ? `, ${AGREE[x.agree]}` : ''}`}>
+              <div key={x.date} className="row wx-day" aria-label={`${dayName(x.date, i)}: ${k.label}, ${deg(x.min)} עד ${deg(x.max)}${x.pop >= 20 ? `, סיכוי לגשם ${x.pop}%` : ''}${when ? `, ${when.label}` : ''}${x.agree ? `, ${AGREE[x.agree]}` : ''}`}>
                 <span className="wx-dname">{dayName(x.date, i)}{x.agree && <i className={`wx-agree ${x.agree}`} title={AGREE[x.agree]} />}</span>
                 <WeatherIcon kind={k.kind} />
-                <span className="wx-pop">{x.pop >= 20 ? `${x.pop}%` : ''}</span>
+                <span className="wx-pop-col"><span className="wx-pop">{x.pop >= 20 ? `${x.pop}%` : ''}</span>{when && <span className={`wx-when${/\d/.test(when.short) ? " num" : ""}`} aria-hidden="true">{when.short}</span>}</span>
                 <span className="wx-min">{deg(x.min)}</span>
                 <div className="wx-bar" aria-hidden="true"><div style={{ insetInlineStart: `${left}%`, width: `${Math.max(width, 6)}%` }} /></div>
                 <span className="wx-max">{deg(x.max)}</span>
@@ -229,7 +234,6 @@ function PlacePicker({ onDone }: { onDone: () => void }) {
   )
 }
 
-const stationName = (s: string) => s.split(',')[0].split('/')[0].trim()
 const AGREE = { high: 'המודלים מסכימים: תחזית בטוחה', mid: 'הסכמה חלקית בין המודלים', low: 'המודלים חלוקים: תחזית לא ודאית' } as const
 const uvLabel = (u: number) => u < 3 ? 'נמוך' : u < 6 ? 'בינוני' : u < 8 ? 'גבוה' : u < 11 ? 'גבוה מאוד' : 'קיצוני'
 const dirName = (deg: number) => ['צפון', 'צפון־מזרח', 'מזרח', 'דרום־מזרח', 'דרום', 'דרום־מערב', 'מערב', 'צפון־מערב'][Math.round(deg / 45) % 8]
@@ -294,3 +298,31 @@ function DetailTiles({ f }: { f: import('../weather').Forecast }) {
   )
 }
 const clamp01 = (x: number) => Math.max(0, Math.min(1, x))
+
+const hh = (h: number) => `${String(h % 24).padStart(2, '0')}:00`
+const PART = (h: number) => h < 6 ? 'בלילה' : h < 12 ? 'בבוקר' : h < 17 ? 'בצהריים' : h < 21 ? 'בערב' : 'בלילה'
+/** When in the day the rain is expected: the hours where the chance is near the day's peak, merged into windows. */
+function rainWindow(hourly: { time: string; pop: number; code: number }[], date: string, fromKey: string) {
+  const hrs = hourly.filter((h) => h.time.startsWith(date) && (!fromKey || h.time >= fromKey))
+  if (!hrs.length) return null
+  const peak = Math.max(...hrs.map((h) => h.pop))
+  if (peak < 30) return null
+  const thr = Math.max(30, peak * 0.7)
+  const runs: [number, number][] = []
+  for (const h of hrs) {
+    const hour = +h.time.slice(11, 13)
+    if (h.pop < thr) continue
+    const last = runs[runs.length - 1]
+    if (last && hour - last[1] <= 2) last[1] = hour; else runs.push([hour, hour])
+  }
+  if (!runs.length) return null
+  const total = runs.reduce((n, [a, b]) => n + b - a + 1, 0)
+  const PS = (h: number) => h < 6 ? 'לילה' : h < 12 ? 'בוקר' : h < 17 ? 'צהריים' : h < 21 ? 'ערב' : 'לילה'
+  const short = total >= 18 ? 'כל היום' : runs.length === 1 ? `${runs[0][0]}–${(runs[0][1] + 1) % 24}` : [...new Set(runs.map(([a]) => PS(a)))].join('·')
+  let label: string
+  if (total >= 18) label = 'גשם לאורך רוב היום'
+  else if (runs.length === 1) label = `גשם בעיקר ${hh(runs[0][0])}–${hh(runs[0][1] + 1)}`
+  else if (runs.length === 2) label = `גשם ${hh(runs[0][0])}–${hh(runs[0][1] + 1)} ו־${hh(runs[1][0])}–${hh(runs[1][1] + 1)}`
+  else label = `גשם ${[...new Set(runs.map(([a]) => PART(a)))].join(' ו')}`
+  return { label, short }
+}
