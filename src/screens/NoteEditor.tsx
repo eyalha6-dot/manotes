@@ -3,6 +3,8 @@ import type { ListItem, Note, NoteColor } from '../types'
 import { useSheetDismiss } from '../components/Sheet'
 import { Page } from '../components/Page'
 import { AutoText } from '../components/AutoText'
+import { SwipeRow } from '../components/SwipeRow'
+import { StarButton, starredFirst } from '../components/StarButton'
 import { htmlEmpty, sanitize, toHtml } from '../richtext'
 import { IconBack, IconBullets, IconCheck, IconClose, IconNumbers, IconPalette, IconPin, IconPlus, IconText, IconTrash } from '../components/Icons'
 import { toast } from '../components/Toast'
@@ -126,6 +128,20 @@ export function NoteEditor({ note: initial, onClose }: { note: Note; onClose: ()
     patch({ items: [{ id: uid(), text, done: false }, ...note.items] })
     setNewItem('')
   }
+  /** Swipe-to-delete for one task, with undo (works even after the note was closed). */
+  const alive = useRef(true)
+  useEffect(() => () => { alive.current = false }, [])
+  function removeItem(id: string) {
+    const idx = note.items.findIndex((x) => x.id === id)
+    const it = note.items[idx]
+    if (!it) return
+    setNote((n) => ({ ...n, items: n.items.filter((x) => x.id !== id) }))
+    const put = (items: ListItem[]) => { const out = items.filter((x) => x.id !== it.id); out.splice(Math.min(idx, out.length), 0, it); return out }
+    toast('המשימה נמחקה', () => {
+      if (alive.current) setNote((n) => ({ ...n, items: put(n.items) }))
+      else { const cur = getState().notes.find((n) => n.id === note.id); if (cur) saveNote({ ...cur, items: put(cur.items) }) }
+    })
+  }
   function remove() {
     closing.current = true
     deleteNote(note.id)
@@ -147,7 +163,7 @@ export function NoteEditor({ note: initial, onClose }: { note: Note; onClose: ()
   // Keep the caret in the text while tapping toolbar buttons (so iOS keeps the keyboard open).
   const keepFocus = (e: React.PointerEvent | React.MouseEvent) => e.preventDefault()
 
-  const open = note.items.filter((i) => !i.done)
+  const open = starredFirst(note.items.filter((i) => !i.done))
   const doneItems = note.items.filter((i) => i.done)
   const edited = new Date(note.updated_at)
 
@@ -224,7 +240,8 @@ export function NoteEditor({ note: initial, onClose }: { note: Note; onClose: ()
                   onChange={(e) => setNewItem(e.target.value)} onEnter={addItem} onBlur={addItem} /></label>
             </div>
             {open.map((i) => (
-              <div key={i.id} className={`list-edit-row item-in${checking.includes(i.id) ? ' checking' : ''}`}>
+              <SwipeRow key={i.id} onDelete={() => removeItem(i.id)}>
+              <div className={`list-edit-row item-in${checking.includes(i.id) ? ' checking' : ''}`}>
                 <button className={`circle-check${checking.includes(i.id) ? ' on burst' : ''}`} aria-label={`סמן: ${i.text}`} onClick={() => checkItem(i.id)}>
                   {checking.includes(i.id) && <IconCheck size={16} />}
                 </button>
@@ -232,8 +249,10 @@ export function NoteEditor({ note: initial, onClose }: { note: Note; onClose: ()
                   ? <span className="item-text item-text-check">{i.text}</span>
                   : <label style={{ flex: 1, display: 'flex' }}><span className="sr-only">פריט</span>
                       <AutoText className="item-input" value={i.text} onChange={(e) => patchItem(i.id, { text: e.target.value })} /></label>}
+                {!checking.includes(i.id) && <StarButton on={!!i.star} text={i.text} onToggle={() => { navigator.vibrate?.(8); patchItem(i.id, { star: !i.star }) }} />}
                 <button className="icon-btn ghost small" aria-label={`מחק: ${i.text}`} onClick={() => patch({ items: note.items.filter((x) => x.id !== i.id) })}><IconClose size={18} /></button>
               </div>
+              </SwipeRow>
             ))}
             {doneItems.length > 0 && (
               <>
@@ -242,10 +261,12 @@ export function NoteEditor({ note: initial, onClose }: { note: Note; onClose: ()
                   <button className="link" onClick={() => patch({ items: open })}>נקה מסומנים</button>
                 </div>
                 {doneItems.map((i) => (
-                  <div key={i.id} className="list-edit-row done item-in">
+                  <SwipeRow key={i.id} onDelete={() => removeItem(i.id)}>
+                  <div className="list-edit-row done item-in">
                     <button className="circle-check on" aria-label={`בטל סימון: ${i.text}`} onClick={() => patchItem(i.id, { done: false })}><IconCheck size={16} /></button>
                     <label style={{ flex: 1, display: 'flex' }}><span className="sr-only">פריט</span><AutoText className="item-input" value={i.text} onChange={(e) => patchItem(i.id, { text: e.target.value })} /></label>
                   </div>
+                  </SwipeRow>
                 ))}
               </>
             )}

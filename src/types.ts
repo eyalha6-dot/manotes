@@ -1,7 +1,7 @@
 export type Repeat = 'none' | 'daily' | 'weekly' | 'monthly'
 
 /** A checklist item, or (in a password entry) one field: label + value (text), secret = hidden by default. */
-export interface ListItem { id: string; text: string; done: boolean; label?: string; secret?: boolean }
+export interface ListItem { id: string; text: string; done: boolean; label?: string; secret?: boolean; /** priority task: shown at the top */ star?: boolean }
 
 export type NoteColor = 'white' | 'green' | 'amber' | 'blue' | 'pink'
 
