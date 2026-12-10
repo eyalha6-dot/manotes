@@ -10,12 +10,38 @@
     <meta name="apple-mobile-web-app-title" content="MaNotes" />
     <link rel="apple-touch-icon" href="apple-touch-icon-v2.png" />
     <link rel="icon" href="icon-v2-192.png" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+    <!-- iPhone 13 / 13 Pro / 14 launch screens, so iOS never shows a black screen while the app starts -->
+    <link rel="apple-touch-startup-image" media="screen and (device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait) and (prefers-color-scheme: light)" href="splash-v1-iphone13-light.png" />
+    <link rel="apple-touch-startup-image" media="screen and (device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait) and (prefers-color-scheme: dark)" href="splash-v1-iphone13-dark.png" />
+    <link rel="apple-touch-startup-image" media="screen and (device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash-v1-iphone13-light.png" />
+    <style>
+      /* Painted before any script or stylesheet loads: the app's own background + logo, never black. */
+      html, #boot { background-color: #EDEDEA; }
+      html.dark-boot, html.dark-boot #boot { background-color: #111113; }
+      #boot { position: fixed; inset: 0; z-index: 9999; display: grid; place-items: center;
+        transition: opacity .32s cubic-bezier(.2,.8,.2,1), visibility 0s linear .32s; }
+      #boot img { width: 96px; height: 96px; border-radius: 22px; box-shadow: 0 10px 30px rgba(0,0,0,.18);
+        animation: boot-in .45s cubic-bezier(.2,.8,.2,1) both; }
+      #boot.gone { opacity: 0; visibility: hidden; pointer-events: none; }
+      #boot.gone img { transform: scale(1.06); transition: transform .32s cubic-bezier(.2,.8,.2,1); }
+      @keyframes boot-in { from { opacity: 0; transform: scale(.92); } to { opacity: 1; transform: none; } }
+      @media (prefers-reduced-motion: reduce) { #boot, #boot img { animation: none; transition: none; } }
+    </style>
+    <script>
+      (function () {
+        try {
+          var t = localStorage.getItem('manotes:theme') || 'system'
+          var dark = t === 'dark' || (t === 'system' && matchMedia('(prefers-color-scheme: dark)').matches)
+          if (dark) document.documentElement.className = 'dark-boot'
+          if (t !== 'system') document.documentElement.setAttribute('data-theme', t)
+          document.querySelector('meta[name="theme-color"]').setAttribute('content', dark ? '#111113' : '#EDEDEA')
+        } catch (e) {}
+      })()
+    </script>
     <title>MaNotes</title>
   </head>
   <body>
+    <div id="boot" aria-hidden="true"><img src="icon-v2-192.png" alt="" /></div>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

@@ -9,7 +9,7 @@
   --c-green-ink: #4CAF7D; --c-amber-ink: #F0A035; --c-blue-ink: #5B6CFF; --c-pink-ink: #E86A9A;
   color-scheme: light;
   --safe-top: env(safe-area-inset-top, 0px); --safe-bottom: env(safe-area-inset-bottom, 0px);
-  font-family: Heebo, system-ui, -apple-system, sans-serif;
+  font-family: 'Heebo Variable', Heebo, system-ui, -apple-system, sans-serif;
   color: var(--ink); background: var(--bg);
   -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent;
 }
@@ -796,7 +796,7 @@ html.desk .toast { right: calc(var(--side-w) + 16px); }
 .side-count { min-width: 24px; height: 22px; padding: 0 7px; border-radius: 11px; background: var(--chip); color: var(--ink-2); font-size: 12.5px; font-weight: 800;
   display: inline-flex; align-items: center; justify-content: center; font-variant-numeric: tabular-nums; transition: background-color .28s ease, color .28s ease; }
 .side-item[aria-current="page"] .side-count { background: color-mix(in srgb, var(--bg) 18%, transparent); color: var(--bg); }
-.side-item kbd, .desk-empty kbd, .keys-list kbd { font: 700 12px/1 Heebo, system-ui, sans-serif; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 6px; display: inline-flex; align-items: center; justify-content: center;
+.side-item kbd, .desk-empty kbd, .keys-list kbd { font: 700 12px/1 'Heebo Variable', Heebo, system-ui, sans-serif; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 6px; display: inline-flex; align-items: center; justify-content: center;
   background: var(--surface); color: var(--muted); box-shadow: inset 0 0 0 1px var(--line-2), 0 1px 0 var(--line-2); direction: ltr; }
 .side-item kbd { opacity: 0; transition: opacity .2s ease; }
 .side-item[aria-current="page"] kbd { display: none; }
@@ -979,7 +979,7 @@ html.desk .app[data-tab="notes"] .pw-row-open { min-height: 62px; }
 .pw-act.ghost { opacity: .7; }
 .pw-gen-row { flex-basis: 100%; display: flex; }
 .pw-gen { flex-basis: auto; }
-.pw-value input::placeholder { font-family: Heebo, system-ui, sans-serif; letter-spacing: 0; font-weight: 400; }
+.pw-value input::placeholder { font-family: 'Heebo Variable', Heebo, system-ui, sans-serif; letter-spacing: 0; font-weight: 400; }
 .pw-act-space { width: 44px; flex-shrink: 0; }
 .wx-obs { align-self: flex-start; display: inline-flex; align-items: center; gap: 7px; margin: 4px 0 2px; padding: 4px 10px; border-radius: 999px; background: rgba(255,255,255,.14); font-size: 12px; font-weight: 700; color: #fff; animation: fade-in .4s ease .15s both; }
 .wx-obs i { width: 7px; height: 7px; border-radius: 50%; background: #5BE38E; box-shadow: 0 0 0 0 rgba(91,227,142,.7); animation: obs-live 2s ease-out infinite; }
