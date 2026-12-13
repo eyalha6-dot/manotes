@@ -4,6 +4,7 @@ import type { Tab } from './TabBar'
 import { IconBell, IconClock, IconDownload, IconGear, IconHome, IconKeyboard, IconList, IconNote, IconWeather } from './Icons'
 import { useStore, type SyncStatus } from '../store'
 import { installApp, useCanInstall } from '../desktop'
+import { WINDOWS_DOWNLOAD, desktopApp, isWindows } from '../desktopApp'
 
 const NAV: { id: Tab; label: string; Icon: typeof IconHome }[] = [
   { id: 'today', label: 'היום', Icon: IconHome },
@@ -79,7 +80,9 @@ export function Sidebar({ current, onChange, onNewReminder, onNewNote, onSetting
       </nav>
 
       <div className="side-foot">
-        {canInstall && (
+        {!desktopApp && isWindows() ? (
+          <a className="side-install" href={WINDOWS_DOWNLOAD}><IconDownload size={18} /><span>הורד את התוכנה ל־Windows</span></a>
+        ) : canInstall && (
           <button className="side-install" onClick={installApp}><IconDownload size={18} /><span>התקן כאפליקציה במחשב</span></button>
         )}
         <div className="side-sync" data-state={sync}><span className="dot" aria-hidden="true" />{SYNC[sync]}</div>

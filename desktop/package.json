@@ -1,0 +1,50 @@
+{
+  "name": "manotes-desktop",
+  "productName": "MaNotes",
+  "version": "1.0.0",
+  "description": "MaNotes for Windows",
+  "author": "Eyal",
+  "private": true,
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win nsis --x64 --publish never",
+    "release": "electron-builder --win nsis --x64 --publish always"
+  },
+  "dependencies": {
+    "electron-updater": "^6.8.11"
+  },
+  "devDependencies": {
+    "electron": "^45.7.0",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "com.eyalha6.manotes",
+    "productName": "MaNotes",
+    "copyright": "MaNotes",
+    "files": ["main.js", "preload.js", "offline.html", "assets/**"],
+    "directories": { "buildResources": "build", "output": "dist" },
+    "win": {
+      "target": "nsis",
+      "icon": "build/icon.ico",
+      "artifactName": "MaNotes-Setup.${ext}"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "createDesktopShortcut": "always",
+      "createStartMenuShortcut": true,
+      "shortcutName": "MaNotes",
+      "runAfterFinish": true,
+      "installerIcon": "build/icon.ico",
+      "uninstallerIcon": "build/icon.ico",
+      "deleteAppDataOnUninstall": false
+    },
+    "publish": {
+      "provider": "github",
+      "owner": "eyalha6-dot",
+      "repo": "manotes",
+      "releaseType": "release"
+    }
+  }
+}

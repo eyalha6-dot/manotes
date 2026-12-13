@@ -805,6 +805,7 @@ html.desk .toast { right: calc(var(--side-w) + 16px); }
 .side-install { height: 44px; border-radius: 14px; border: none; background: var(--accent); color: #fff; font-size: 14px; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 8px;
   animation: rise .4s var(--spring) both; transition: transform .15s ease, filter .2s ease; }
 .side-install:active { transform: scale(.96); }
+a.side-install { text-decoration: none; }
 .side-sync { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; color: var(--muted); padding: 0 8px; }
 .side-sync .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--check); flex-shrink: 0; transition: background-color .3s ease; }
 .side-sync[data-state="synced"] .dot { background: #3FA66B; }

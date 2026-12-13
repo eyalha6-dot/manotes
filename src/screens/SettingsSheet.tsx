@@ -5,6 +5,7 @@ import { toast } from '../components/Toast'
 import { supabase } from '../supabase'
 import { getState, useStore, type SyncStatus } from '../store'
 import { enablePush, pushState, type PushState } from '../push'
+import { desktopApp } from '../desktopApp'
 
 const syncText: Record<SyncStatus, string> = {
   local: 'הנתונים נשמרים רק במכשיר הזה (סנכרון עוד לא הוגדר).',
@@ -22,6 +23,8 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
   const [userEmail, setUserEmail] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [push, setPush] = useState<PushState>(pushState())
+  const [atLogin, setAtLogin] = useState<boolean | null>(null)
+  useEffect(() => { void desktopApp?.getOpenAtLogin().then(setAtLogin) }, [])
 
   useEffect(() => {
     supabase?.auth.getUser().then(({ data }) => setUserEmail(data.user?.email ?? null))
@@ -92,6 +95,18 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
       <section className="section">
         <h3 className="section-label">התראות</h3>
         <div className="card" style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 12, fontSize: 16, lineHeight: 1.55 }}>
+          {desktopApp ? (
+            <>
+              <span>התראות Windows פעילות ✓ כל עוד MaNotes פועלת (גם כשהחלון סגור, היא ממשיכה לרוץ ליד השעון).</span>
+              {atLogin !== null && (
+                <label style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, cursor: 'pointer' }}>
+                  <span>הפעל את MaNotes עם Windows</span>
+                  <input type="checkbox" checked={atLogin} style={{ width: 20, height: 20, accentColor: 'var(--accent)' }}
+                    onChange={(e) => void desktopApp!.setOpenAtLogin(e.target.checked).then(setAtLogin)} />
+                </label>
+              )}
+            </>
+          ) : <>
           {push === 'needs-install' && (
             <div className="notice warm">כדי לקבל התראות באייפון, צריך להוסיף את האפליקציה למסך הבית: לחץ על כפתור השיתוף ב־Safari ואז "הוסף למסך הבית". אחר כך פתח אותה משם.</div>
           )}
@@ -106,6 +121,7 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
               {!userEmail && <span style={{ fontSize: 14, color: 'var(--muted)' }}>צריך להתחבר קודם.</span>}
             </>
           )}
+          </>}
         </div>
       </section>
 
