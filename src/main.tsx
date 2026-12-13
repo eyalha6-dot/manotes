@@ -37,6 +37,14 @@ if ('serviceWorker' in navigator && import.meta.env.PROD) {
 startSync()
 void refreshPush()
 
+// Opening: the background character shows on its own for a moment, then the app comes in over it.
+const root = document.documentElement
+root.classList.add('intro')
+setTimeout(() => {
+  root.classList.remove('intro'); root.classList.add('intro-in')
+  setTimeout(() => root.classList.remove('intro-in'), 1200)
+}, 1100)
+
 createRoot(document.getElementById('root')!).render(<StrictMode><App /></StrictMode>)
 
 // Fade the launch screen out once the first frame of the app is painted (fonts are local, so this is quick).

@@ -22,6 +22,7 @@ import { Sheet } from './components/Sheet'
 import { IconNote } from './components/Icons'
 import { typingIn, useDesktop } from './desktop'
 import { alertBody, desktopApp } from './desktopApp'
+import { BgArt } from './components/BgArt'
 
 const newNote = (kind: Note['kind']): Note => (kind === 'password' ? newPassword() : newPlainNote(kind))
 
@@ -125,6 +126,7 @@ export function App() {
 
   return (
     <>
+      <BgArt />
       {desk && <Sidebar current={tab} onChange={go} onNewReminder={() => setReminder(newReminder())} onNewNote={(k) => setNote(newNote(k))}
         onSettings={() => setSettings(true)} onShortcuts={() => setKeys(true)} />}
       <main className="app screen-in" key={tab} data-tab={tab}>
