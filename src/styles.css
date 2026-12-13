@@ -1195,4 +1195,9 @@ html.desk .app[data-tab="notes"] .pw-row-open { min-height: 62px; }
   filter: blur(2.5px); opacity: 1; animation: glow-spin 7s linear infinite; }
 @keyframes glow-breathe { 0%, 100% { transform: scale(.92); opacity: .75; } 50% { transform: scale(1.08); opacity: 1; } }
 @keyframes glow-spin { to { transform: rotate(1turn); } }
-@media (prefers-reduced-motion: reduce) { .logo-glow::before, .logo-glow::after { animation: none; } }
+/* Reduce Motion: keep it alive with a gentle fade instead of movement. */
+@media (prefers-reduced-motion: reduce) {
+  .logo-glow::before { animation: glow-fade 3.6s ease-in-out infinite; }
+  .logo-glow::after { animation: glow-fade 4.8s ease-in-out infinite; }
+}
+@keyframes glow-fade { 0%, 100% { opacity: .55; } 50% { opacity: 1; } }
