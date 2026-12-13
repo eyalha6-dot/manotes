@@ -84,6 +84,10 @@ export function App() {
   const split = desk && tab === 'notes'
   useEffect(() => { document.documentElement.classList.toggle('notes-split', split) }, [split])
 
+  // Only one editor at a time: opening one quick-add closes the other (the note editor saves itself on close).
+  const openReminder = useCallback((r: Reminder) => { setNote(null); setReminder(r) }, [])
+  const openNote = useCallback((n: Note) => { setReminder(null); setNote(n) }, [])
+
   // Keyboard shortcuts (computer). Single keys only fire when not typing.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -97,10 +101,10 @@ export function App() {
       const k = e.key.toLowerCase()
       const n = Number(e.key)
       if (n >= 1 && n <= TABS.length) { e.preventDefault(); go(TABS[n - 1]) }
-      else if (k === 'n' || k === 'מ') { e.preventDefault(); setNote(newNote('note')) }
-      else if (k === 'l' || k === 'ך') { e.preventDefault(); setNote(newNote('list')) }
-      else if (k === 'p' || k === 'פ') { e.preventDefault(); setNote(newNote('password')) }
-      else if (k === 'r' || k === 'ר') { e.preventDefault(); setReminder(newReminder()) }
+      else if (k === 'n' || k === 'מ') { e.preventDefault(); openNote(newNote('note')) }
+      else if (k === 'l' || k === 'ך') { e.preventDefault(); openNote(newNote('list')) }
+      else if (k === 'p' || k === 'פ') { e.preventDefault(); openNote(newNote('password')) }
+      else if (k === 'r' || k === 'ר') { e.preventDefault(); openReminder(newReminder()) }
       else if (k === ',' || k === 'ת') { e.preventDefault(); setSettings(true) }
       else if (e.key === '?') { e.preventDefault(); setKeys(true) }
       else if (e.key === '/' || e.key === '.') {
@@ -111,7 +115,7 @@ export function App() {
     }
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
-  }, [go])
+  }, [go, openNote, openReminder])
 
   const closeReminder = useCallback(() => setReminder(null), [])
   const closeNote = useCallback(() => setNote(null), [])
@@ -120,20 +124,20 @@ export function App() {
   const closeKeys = useCallback(() => setKeys(false), [])
   const openFromAssistant = useCallback((t: Applied['open']) => {
     const s = getState()
-    if (t.kind === 'reminder') { const r = s.reminders.find((x) => x.id === t.id && !x.deleted); if (r) { setAssistant(false); setReminder(r) } }
-    else { const n = s.notes.find((x) => x.id === t.id && !x.deleted); if (n) { setAssistant(false); setNote(n) } }
+    if (t.kind === 'reminder') { const r = s.reminders.find((x) => x.id === t.id && !x.deleted); if (r) { setAssistant(false); openReminder(r) } }
+    else { const n = s.notes.find((x) => x.id === t.id && !x.deleted); if (n) { setAssistant(false); openNote(n) } }
   }, [])
 
   return (
     <>
       <BgArt />
-      {desk && <Sidebar current={tab} onChange={go} onNewReminder={() => setReminder(newReminder())} onNewNote={(k) => setNote(newNote(k))}
+      {desk && <Sidebar current={tab} onChange={go} onNewReminder={() => openReminder(newReminder())} onNewNote={(k) => openNote(newNote(k))}
         onSettings={() => setSettings(true)} onShortcuts={() => setKeys(true)} />}
       <main className="app screen-in" key={tab} data-tab={tab}>
-        {tab === 'today' && <TodayScreen onNewReminder={() => setReminder(newReminder())} onNewNote={(k) => setNote(newNote(k))}
-          onOpenReminder={setReminder} onOpenNote={setNote} onSettings={() => setSettings(true)} onAssistant={() => setAssistant(true)} goto={go} />}
-        {tab === 'reminders' && <RemindersScreen onNew={() => setReminder(newReminder())} onOpen={setReminder} />}
-        {tab === 'notes' && <NotesScreen onNew={(k) => setNote(newNote(k))} onOpen={setNote} selectedId={split ? note?.id : undefined} />}
+        {tab === 'today' && <TodayScreen onNewReminder={() => openReminder(newReminder())} onNewNote={(k) => openNote(newNote(k))}
+          onOpenReminder={openReminder} onOpenNote={openNote} onSettings={() => setSettings(true)} onAssistant={() => setAssistant(true)} goto={go} />}
+        {tab === 'reminders' && <RemindersScreen onNew={() => openReminder(newReminder())} onOpen={openReminder} />}
+        {tab === 'notes' && <NotesScreen onNew={(k) => openNote(newNote(k))} onOpen={openNote} selectedId={split ? note?.id : undefined} />}
         {tab === 'clock' && <ClockScreen />}
         {tab === 'weather' && <WeatherScreen />}
       </main>
