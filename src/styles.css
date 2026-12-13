@@ -1165,3 +1165,17 @@ html.desk .app[data-tab="notes"] .pw-row-open { min-height: 62px; }
   html.desk .page-body { max-width: 1000px; }
   html.desk .page-toolbar { max-width: 1000px; }
 }
+
+/* Delete button for list rows on computers (no swipe with a mouse): fades in on hover, red on hover. */
+.row-del { display: none; }
+@media (hover: hover) and (pointer: fine) {
+  .swipe-wrap.has-del > .swipe-row > .list-edit-row { padding-inline-end: 50px !important; }
+  .row-del { display: inline-flex; position: absolute; z-index: 2; top: 9px; inset-inline-end: 10px; width: 34px; height: 34px; border: none; border-radius: 10px;
+    align-items: center; justify-content: center; background: transparent; color: color-mix(in srgb, var(--ink) 45%, transparent); cursor: pointer;
+    opacity: 0; transform: scale(.85); transition: opacity .18s ease, transform .22s var(--spring), background-color .18s ease, color .18s ease; }
+  .swipe-wrap:hover .row-del, .row-del:focus-visible { opacity: 1; transform: none; }
+  .row-del:hover { background: color-mix(in srgb, #C8443A 14%, transparent); color: #C8443A; }
+  .row-del:active { transform: scale(.9); }
+  .row-del:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .swipe-wrap.out .row-del { opacity: 0; }
+}

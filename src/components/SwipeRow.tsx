@@ -4,8 +4,9 @@ import { IconTrash } from './Icons'
 /**
  * Swipe a row to the right to delete it (Apple-style): the row slides, a red strip with a trash icon
  * shows behind it, a light buzz when you pass the point of no return, then the row flies out and folds away.
+ * With deleteLabel, computers (mouse) also get a trash button that fades in on hover and does the same.
  */
-export function SwipeRow({ onDelete, children }: { onDelete: () => void; children: ReactNode }) {
+export function SwipeRow({ onDelete, children, deleteLabel }: { onDelete: () => void; children: ReactNode; deleteLabel?: string }) {
   const row = useRef<HTMLDivElement>(null)
   const wrap = useRef<HTMLDivElement>(null)
   const drag = useRef<{ x: number; y: number; dx: number; mode: 'idle' | 'swipe' | 'scroll'; armed: boolean } | null>(null)
@@ -49,12 +50,22 @@ export function SwipeRow({ onDelete, children }: { onDelete: () => void; childre
     } else { setState('rest'); setArmed(false); set(0) }
   }
 
+  const clickDelete = () => {
+    if (state === 'out') return
+    setState('out')
+    set((wrap.current?.clientWidth ?? 400) + 40)
+    setTimeout(onDelete, 300)
+  }
+
   return (
-    <div ref={wrap} className={`swipe-wrap ${state}${armed ? ' armed' : ''}`}>
+    <div ref={wrap} className={`swipe-wrap ${state}${armed ? ' armed' : ''}${deleteLabel != null ? ' has-del' : ''}`}>
       <div className="swipe-bg" aria-hidden="true"><IconTrash size={22} /><span>מחיקה</span></div>
       <div ref={row} className="swipe-row"
         onTouchStart={onTouchStart} onTouchMove={onTouchMove} onTouchEnd={onTouchEnd} onTouchCancel={onTouchEnd}>
         {children}
+        {deleteLabel != null && (
+          <button type="button" className="row-del" aria-label={`מחק: ${deleteLabel}`} title="מחיקה" onClick={clickDelete}><IconTrash size={17} /></button>
+        )}
       </div>
     </div>
   )
