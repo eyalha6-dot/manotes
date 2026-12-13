@@ -261,7 +261,7 @@ export function NoteEditor({ note: initial, onClose }: { note: Note; onClose: ()
                   <button className="link" onClick={() => patch({ items: open })}>נקה מסומנים</button>
                 </div>
                 {doneItems.map((i) => (
-                  <SwipeRow key={i.id} onDelete={() => removeItem(i.id)}>
+                  <SwipeRow key={i.id} onDelete={() => removeItem(i.id)} deleteLabel={i.text}>
                   <div className="list-edit-row done item-in">
                     <button className="circle-check on" aria-label={`בטל סימון: ${i.text}`} onClick={() => patchItem(i.id, { done: false })}><IconCheck size={16} /></button>
                     <label style={{ flex: 1, display: 'flex' }}><span className="sr-only">פריט</span><AutoText className="item-input" value={i.text} onChange={(e) => patchItem(i.id, { text: e.target.value })} /></label>

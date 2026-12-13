@@ -122,7 +122,7 @@ export function TodayScreen({ onNewReminder, onNewNote, onOpenReminder, onOpenNo
             const anim = checking.includes(i.id), out = leaving.includes(i.id)
             return (
               <div key={i.id} className={`task-wrap${out ? ' leaving' : ''}`}>
-                <SwipeRow onDelete={() => removeItem(i.id)}>
+                <SwipeRow onDelete={() => removeItem(i.id)} deleteLabel={i.text}>
                   <div className={`list-edit-row today-item${anim ? ' just-checked' : ''}`} style={{ minHeight: 48 }}>
                     <button className={`circle-check${anim ? ' on burst' : ' off'}`} aria-label={`סמן כבוצע: ${i.text}`} onClick={() => complete(i.id, i.text)}>
                       {anim && <IconCheck size={16} />}
