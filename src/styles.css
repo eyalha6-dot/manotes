@@ -1179,3 +1179,20 @@ html.desk .app[data-tab="notes"] .pw-row-open { min-height: 62px; }
   .row-del:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
   .swipe-wrap.out .row-del { opacity: 0; }
 }
+
+/* Logo glow: a soft breathing halo plus a slow shimmering ring behind the character. */
+:root { --glow-a: rgba(58, 77, 156, .42); --glow-b: rgba(105, 125, 215, .6); --glow-c: rgba(255, 255, 255, 1); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --glow-a: rgba(255, 255, 255, .5); --glow-b: rgba(170, 185, 255, .6); --glow-c: rgba(255, 255, 255, 1); } }
+:root[data-theme="dark"] { --glow-a: rgba(255, 255, 255, .5); --glow-b: rgba(170, 185, 255, .6); --glow-c: rgba(255, 255, 255, 1); }
+.logo-glow { position: relative; display: grid; place-items: center; width: 100%; height: 100%; isolation: isolate; }
+.side-brand .logo-glow { width: 46px; height: 46px; flex-shrink: 0; }
+.logo-glow img { position: relative; z-index: 1; }
+.logo-glow::before, .logo-glow::after { content: ""; position: absolute; z-index: 0; border-radius: 50%; pointer-events: none; }
+.logo-glow::before { inset: -26%; background: radial-gradient(closest-side, var(--glow-a), transparent 100%); filter: blur(6px);
+  animation: glow-breathe 3.6s ease-in-out infinite; }
+.logo-glow::after { inset: -14%; background: conic-gradient(from 0deg, transparent 0 12%, var(--glow-b) 22%, var(--glow-c) 26%, var(--glow-b) 30%, transparent 42% 62%, var(--glow-b) 74%, transparent 86%);
+  -webkit-mask: radial-gradient(closest-side, transparent 48%, #000 70%, transparent 100%); mask: radial-gradient(closest-side, transparent 48%, #000 70%, transparent 100%);
+  filter: blur(2.5px); opacity: 1; animation: glow-spin 7s linear infinite; }
+@keyframes glow-breathe { 0%, 100% { transform: scale(.92); opacity: .75; } 50% { transform: scale(1.08); opacity: 1; } }
+@keyframes glow-spin { to { transform: rotate(1turn); } }
+@media (prefers-reduced-motion: reduce) { .logo-glow::before, .logo-glow::after { animation: none; } }
