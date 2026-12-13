@@ -14,7 +14,6 @@ import { AssistantSheet } from './screens/AssistantSheet'
 import type { Applied } from './assistant'
 import { ClockScreen } from './screens/ClockScreen'
 import { WeatherScreen } from './screens/WeatherScreen'
-import { CalendarScreen } from './screens/CalendarScreen'
 import { getState, rollRepeating } from './store'
 import { alertTime } from './util'
 import { tickTimers } from './clock'
@@ -27,7 +26,7 @@ import { BgArt } from './components/BgArt'
 
 const newNote = (kind: Note['kind']): Note => (kind === 'password' ? newPassword() : newPlainNote(kind))
 
-const TABS: Tab[] = ['today', 'reminders', 'notes', 'clock', 'weather', 'calendar']
+const TABS: Tab[] = ['today', 'reminders', 'notes', 'clock', 'weather']
 const tabFromHash = (): Tab => { const h = location.hash.slice(1) as Tab; return TABS.includes(h) ? h : 'today' }
 
 /** While the app is open, show due alerts in-app (push covers the closed state).
@@ -141,7 +140,6 @@ export function App() {
         {tab === 'notes' && <NotesScreen onNew={(k) => openNote(newNote(k))} onOpen={openNote} selectedId={split ? note?.id : undefined} />}
         {tab === 'clock' && <ClockScreen />}
         {tab === 'weather' && <WeatherScreen />}
-        {tab === 'calendar' && <CalendarScreen onOpenReminder={openReminder} />}
       </main>
       {!desk && <TabBar current={tab} onChange={go} />}
       {split && !note && (
