@@ -1210,17 +1210,21 @@ html.desk .app[data-tab="notes"] .pw-row-open { min-height: 62px; }
 @media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) .bg-art { --ba-ink: #18181A; --ba-glow: #3A4D9C; --ba-o: .13; } }
 html.desk .bg-art { right: var(--side-w); }
 html.desk.notes-split .bg-art { right: calc(var(--side-w) + var(--list-w)); }
-.bg-art-svg { width: min(112vw, 600px); height: auto; flex-shrink: 0; overflow: visible; margin-bottom: -2%; }
+.bg-art-svg { width: min(92vw, 520px); height: auto; flex-shrink: 0; overflow: visible; }
+/* Phone: the whole drawing sits in the middle of the screen so it is complete and clean on open. */
+.bg-art { align-items: center; }
+html.desk .bg-art { align-items: flex-end; }
+html.desk .bg-art-svg { margin-bottom: -2%; }
 html.desk .bg-art-svg { width: auto; height: min(84vh, 820px); }
 .ba-float { transform-box: view-box; transform-origin: 50% 100%; animation: ba-float 18s ease-in-out infinite; }
 .ba-hair { transform-box: view-box; transform-origin: 52% 18%; animation: ba-hair 8s ease-in-out infinite; }
 .ba-line, .ba-pulse { vector-effect: non-scaling-stroke; stroke-linecap: round; stroke-linejoin: round; }
 .ba-line { stroke: var(--ba-ink); stroke-width: 1.4px; stroke-dasharray: 1 1; opacity: var(--ba-o);
-  animation: ba-draw 1.6s cubic-bezier(.45,.05,.25,1) calc(var(--i) * .08s) both; transition: opacity 1s ease; }
+  animation: ba-draw 1.15s cubic-bezier(.45,.05,.25,1) calc(var(--i) * .04s) both; transition: opacity 1s ease; }
 .ba-pulse { stroke: var(--ba-glow); stroke-width: 2.2px; stroke-dasharray: .07 .93; animation: ba-flow 9s linear calc(1.2s + var(--i) * -1.7s) infinite both; }
 .ba-flow { opacity: .55; } .ba-flow-core { opacity: .75; }
 .ba-flow-core .ba-pulse { stroke: var(--ba-ink); stroke-width: 1.2px; }
-.ba-flow, .ba-flow-core { animation: ba-flow-in 1.2s ease 1.1s both; }
+.ba-flow, .ba-flow-core { animation: ba-flow-in 1.2s ease .9s both; }
 html.intro .ba-line { --ba-o: .55; }
 @keyframes ba-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 @keyframes ba-flow { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
@@ -1234,11 +1238,11 @@ html.intro .ba-line { --ba-o: .55; }
 
 /* The app waits for the opening, then comes in over the background. */
 html.intro .app, html.intro .side, html.intro .tabbar, html.intro .desk-empty, html.intro .toast-host { opacity: 0; }
-html.intro-in .app { animation: intro-rise .7s cubic-bezier(.2,1,.3,1) both; }
-html.intro-in .side { animation: intro-side .6s cubic-bezier(.2,1,.3,1) both; }
-html.intro-in .tabbar { animation: intro-up .6s cubic-bezier(.2,1.1,.3,1) .12s both; }
+html.intro-in .app { animation: intro-rise .75s cubic-bezier(.22,.61,.36,1) both; }
+html.intro-in .side { animation: intro-side .7s cubic-bezier(.22,.61,.36,1) both; }
+html.intro-in .tabbar { animation: intro-up .7s cubic-bezier(.22,.61,.36,1) .15s both; }
 html.intro-in .desk-empty { animation: intro-fade .6s ease .2s both; }
-@keyframes intro-rise { from { opacity: 0; transform: translateY(22px) scale(.98); filter: blur(4px); } }
+@keyframes intro-rise { from { opacity: 0; transform: translateY(16px) scale(.985); } }
 @keyframes intro-side { from { opacity: 0; transform: translateX(22px); } }
 @keyframes intro-up { from { opacity: 0; transform: translateY(30px); } }
 @keyframes intro-fade { from { opacity: 0; } }

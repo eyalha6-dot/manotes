@@ -42,8 +42,8 @@ const root = document.documentElement
 root.classList.add('intro')
 setTimeout(() => {
   root.classList.remove('intro'); root.classList.add('intro-in')
-  setTimeout(() => root.classList.remove('intro-in'), 1200)
-}, 1100)
+  setTimeout(() => root.classList.remove('intro-in'), 1100)
+}, 900)
 
 createRoot(document.getElementById('root')!).render(<StrictMode><App /></StrictMode>)
 
