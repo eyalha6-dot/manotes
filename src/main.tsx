@@ -22,7 +22,16 @@ if ('serviceWorker' in navigator && import.meta.env.PROD) {
   navigator.serviceWorker.addEventListener('controllerchange', () => {
     if (!hadController) return
     if (document.visibilityState === 'hidden' || Date.now() - openedAt < 4000) reload()
-    else document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') reload() })
+    else {
+      document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') reload() })
+      // The computer program (and a browser tab) can stay open for days without ever being hidden:
+      // also switch when the window loses focus, or after a short idle with no editor open and nothing being typed.
+      const busy = () => !!document.querySelector('.sheet, .page') || /^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName ?? '') || (document.activeElement as HTMLElement | null)?.isContentEditable
+      window.addEventListener('blur', () => { if (!busy()) reload() })
+      let last = Date.now()
+      for (const ev of ['pointerdown', 'keydown', 'wheel']) window.addEventListener(ev, () => { last = Date.now() }, { passive: true })
+      setInterval(() => { if (Date.now() - last > 8000 && !busy()) reload() }, 2000)
+    }
   })
   registerSW({
     immediate: true,
@@ -30,7 +39,8 @@ if ('serviceWorker' in navigator && import.meta.env.PROD) {
       if (!reg) return
       const check = () => { if (navigator.onLine) void reg.update().catch(() => undefined) }
       document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') check() })
-      setInterval(check, 30 * 60_000)
+      window.addEventListener('focus', check)
+      setInterval(check, (window.matchMedia('(pointer: fine)').matches ? 5 : 30) * 60_000)
     }
   })
 }
