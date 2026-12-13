@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { Wheel } from '../components/Wheel'
 import { Sheet } from '../components/Sheet'
 import { IconClose, IconFlag, IconPause, IconPlay, IconPlus, IconReset, IconSearch } from '../components/Icons'
 import {
@@ -125,17 +126,17 @@ function NewTimerSheet({ onClose }: { onClose: () => void }) {
   const [m, setM] = useState(5)
   const [s, setS] = useState(0)
   const secs = h * 3600 + m * 60 + s
-  const range = (n: number) => Array.from({ length: n }, (_, i) => i)
   return (
     <Sheet title="טיימר חדש" onClose={onClose}>
       <label className="field"><span>שם (לא חובה)</span>
         <input className="input" value={name} onChange={(e) => setName(e.target.value)} placeholder="למשל: עוף בתנור" />
       </label>
       <div className="field"><span>זמן</span>
-        <div className="duration-pick" dir="ltr">
-          <label><select className="input" value={h} onChange={(e) => setH(+e.target.value)} aria-label="שעות">{range(24).map((i) => <option key={i} value={i}>{i}</option>)}</select><span>שעות</span></label>
-          <label><select className="input" value={m} onChange={(e) => setM(+e.target.value)} aria-label="דקות">{range(60).map((i) => <option key={i} value={i}>{String(i).padStart(2, '0')}</option>)}</select><span>דקות</span></label>
-          <label><select className="input" value={s} onChange={(e) => setS(+e.target.value)} aria-label="שניות">{range(60).map((i) => <option key={i} value={i}>{String(i).padStart(2, '0')}</option>)}</select><span>שניות</span></label>
+        <div className="wheels" dir="ltr">
+          <div className="wheels-band" aria-hidden="true" />
+          <div className="wheel-col"><Wheel value={h} count={24} onChange={setH} label="שעות" format={(n) => String(n)} /><span className="wheel-unit">שעות</span></div>
+          <div className="wheel-col"><Wheel value={m} count={60} onChange={setM} label="דקות" /><span className="wheel-unit">דק׳</span></div>
+          <div className="wheel-col"><Wheel value={s} count={60} onChange={setS} label="שניות" /><span className="wheel-unit">שנ׳</span></div>
         </div>
       </div>
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
