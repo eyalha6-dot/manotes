@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Wheel } from '../components/Wheel'
 import { Sheet } from '../components/Sheet'
-import { IconClose, IconFlag, IconPause, IconPlay, IconPlus, IconReset, IconSearch } from '../components/Icons'
+import { IconCheck, IconClose, IconFlag, IconPause, IconPlay, IconPlus, IconReset, IconSearch } from '../components/Icons'
 import {
   CITIES, addCity, addMinute, cancelTimer, deletePreset, fmtDuration, pauseTimer, removeCity, resumeTimer, savePreset,
   startTimer, stopRinging, swElapsed, swLap, swReset, swToggle, timeLeft, tzDiffMinutes, useClock, type Running
@@ -242,19 +242,27 @@ function WorldTab() {
 
 function AddCitySheet({ onClose }: { onClose: () => void }) {
   const [q, setQ] = useState('')
-  const now = new Date()
+  const added = useClock((s) => s.cities)
+  const now = new Date(useNow(10_000))
   const list = useMemo(() => CITIES.filter((c) => c.name.includes(q.trim())), [q])
   return (
     <Sheet title="הוספת עיר" onClose={onClose} full>
-      <div className="search"><IconSearch size={20} /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="חיפוש עיר" aria-label="חיפוש עיר" /></div>
-      <div className="card list">
-        {list.map((c) => (
-          <button key={c.name} className="row row-main" onClick={() => { addCity(c); onClose() }} style={{ width: '100%', border: 'none', background: 'none', textAlign: 'start' }}>
-            <span style={{ flex: 1, fontSize: 17 }}>{c.name}</span>
-            <span className="row-sub">{timeIn(c.tz, now)}</span>
-            <IconPlus size={20} />
-          </button>
-        ))}
+      <div className="search"><IconSearch size={20} /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="חיפוש עיר" aria-label="חיפוש עיר" autoFocus /></div>
+      <div className="card list city-picks">
+        {list.map((c, i) => {
+          const has = added.some((x) => x.tz === c.tz && x.name === c.name)
+          return (
+            <button key={c.name} className="city-pick" disabled={has} style={{ ['--i' as string]: Math.min(i, 12) }}
+              onClick={() => { addCity(c); onClose() }} aria-label={has ? `${c.name} כבר ברשימה` : `הוסף את ${c.name}`}>
+              <span className="city-pick-text">
+                <span className="city-pick-name">{c.name}</span>
+                <span className="row-sub">{diffLabel(tzDiffMinutes(c.tz, now), c.tz, now)}</span>
+              </span>
+              <span className="city-pick-time">{timeIn(c.tz, now)}</span>
+              <span className={`city-pick-add${has ? ' on' : ''}`} aria-hidden="true">{has ? <IconCheck size={17} /> : <IconPlus size={18} />}</span>
+            </button>
+          )
+        })}
         {list.length === 0 && <div className="empty">לא מצאתי עיר כזו ברשימה.</div>}
       </div>
     </Sheet>

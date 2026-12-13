@@ -2,6 +2,7 @@ import { useState } from 'react'
 import type { Reminder, Repeat } from '../types'
 import { Sheet, useSheetDismiss } from '../components/Sheet'
 import { IconTrash } from '../components/Icons'
+import { DateTimeFields } from '../components/DateTimeFields'
 import { toast } from '../components/Toast'
 import { deleteReminder, getState, saveReminder } from '../store'
 import { addDays, alertLabel, fromInputs, nowIso, repeatLabel, toDateInput, toTimeInput, uid } from '../util'
@@ -64,10 +65,7 @@ export function ReminderEditor({ reminder, onClose }: { reminder: Reminder; onCl
             <button key={q.label} className="chip" aria-pressed={date === toDateInput(q.d)} onClick={() => setDate(toDateInput(q.d))}>{q.label}</button>
           ))}
         </div>
-        <div className="two">
-          <label className="field"><span className="sr-only">תאריך</span><input className="input dt" type="date" value={date} onChange={(e) => e.target.value && setDate(e.target.value)} /></label>
-          <label className="field"><span className="sr-only">שעה</span><input className="input dt" type="time" value={time} onChange={(e) => e.target.value && setTime(e.target.value)} /></label>
-        </div>
+        <DateTimeFields date={date} time={time} onDate={setDate} onTime={setTime} />
       </div>
       <div className="field">
         <span>התראות</span>
