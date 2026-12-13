@@ -93,20 +93,13 @@ export function TodayScreen({ onNewReminder, onNewNote, onOpenReminder, onOpenNo
         <IconSparkle size={22} /><span style={{ flex: 1 }}>ספר לי מה לזכור…</span><IconMic size={20} />
       </button>}
 
-      <div className="quick">
+      <div className="quick today-quick">
         <button onClick={onNewReminder}><IconBell />תזכורת</button>
         <button onClick={() => onNewNote('list')}><IconList />רשימה</button>
         <button onClick={() => onNewNote('note')}><IconNote />פתק</button>
       </div>
 
-      <section className="section">
-        <div className="section-head"><h2>הבא בתור</h2><button className="link" onClick={() => goto('reminders')}>הכל</button></div>
-        {upcoming.length
-          ? <div className="card list loop-stroke">{upcoming.map((r) => <ReminderRow key={r.id} r={r} onOpen={() => onOpenReminder(r)} />)}</div>
-          : <div className="card empty">אין תזכורות קרובות. זמן טוב לנשום.</div>}
-      </section>
-
-      <section className="section">
+      <section className="section today-tasks">
         <div className="section-head">
           <h2>המשימות שלי</h2>
           {main && <button className="link" onClick={() => onOpenNote(main)}>{open.length ? `${open.length} פתוחות` : 'הכל'}{doneCount ? ` · ${doneCount} בוצעו` : ''}</button>}
@@ -138,6 +131,13 @@ export function TodayScreen({ onNewReminder, onNewNote, onOpenReminder, onOpenNo
             <div className="tasks-empty">{doneCount ? 'הכל בוצע. כל הכבוד 🎉' : 'כאן נמצאות המשימות שלך. כתוב משימה למעלה.'}</div>
           )}
         </div>
+      </section>
+
+      <section className="section today-next">
+        <div className="section-head"><h2>הבא בתור</h2><button className="link" onClick={() => goto('reminders')}>הכל</button></div>
+        {upcoming.length
+          ? <div className="card list loop-stroke">{upcoming.map((r) => <ReminderRow key={r.id} r={r} onOpen={() => onOpenReminder(r)} />)}</div>
+          : <div className="card empty">אין תזכורות קרובות. זמן טוב לנשום.</div>}
       </section>
 
       {lists.length === 0 && notes.filter((n) => !n.deleted).length > 0 && (

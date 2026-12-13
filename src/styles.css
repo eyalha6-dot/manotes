@@ -1311,3 +1311,22 @@ html.intro-in .desk-empty { animation: intro-fade .6s ease .2s both; }
 .cal-day.on { background: var(--accent); color: #fff; font-weight: 800; box-shadow: none; }
 .cal-day:not(.on):hover { background: color-mix(in srgb, var(--ink) 6%, transparent); }
 .cal-day:active { transform: scale(.92); }
+
+/* ===== Home on the computer: "My tasks" is the centrepiece (Eyal, 2026-12-13) ===== */
+html.desk .app[data-tab="today"] .today-quick { display: none; } /* the sidebar already has New reminder/list/note */
+html.desk .app[data-tab="today"] { grid-template-columns: minmax(0, 1.8fr) minmax(280px, 1fr); grid-template-areas: "head head" "tasks next"; align-items: start; }
+html.desk .app[data-tab="today"] > .header { grid-area: head; }
+html.desk .app[data-tab="today"] > .today-tasks { grid-area: tasks; grid-column: auto; }
+html.desk .app[data-tab="today"] > .today-next { grid-area: next; grid-column: auto; position: sticky; top: 24px; }
+html.desk .today-tasks .section-head h2 { font-size: 26px; letter-spacing: -.4px; }
+html.desk .today-tasks .tasks-board { max-height: calc(100dvh - 210px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin;
+  box-shadow: var(--shadow-1), 0 0 0 1px color-mix(in srgb, var(--accent) 22%, transparent); border-radius: 22px; }
+html.desk .today-tasks .tasks-board .add-row { position: sticky; top: 0; z-index: 3; background: var(--surface); }
+html.desk .today-tasks .today-item .item-text { font-size: 17.5px !important; }
+html.desk .today-tasks .today-item { min-height: 54px !important; }
+@media (min-width: 1440px) {
+  html.desk .app[data-tab="today"] { max-width: 1480px; grid-template-columns: minmax(0, 1.9fr) minmax(320px, 1fr); column-gap: 40px; }
+}
+/* Phone keeps its order (next-up, then tasks); the computer puts tasks first via the grid above. */
+html:not(.desk) .app[data-tab="today"] > .today-tasks { order: 1; }
+html:not(.desk) .app[data-tab="today"] > .today-tasks ~ :not(.today-next) { order: 2; }
