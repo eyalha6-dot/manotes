@@ -21,13 +21,15 @@ import { Sidebar, SHORTCUTS } from './components/Sidebar'
 import { Sheet } from './components/Sheet'
 import { IconNote } from './components/Icons'
 import { typingIn, useDesktop } from './desktop'
+import { alertBody, desktopApp } from './desktopApp'
 
 const newNote = (kind: Note['kind']): Note => (kind === 'password' ? newPassword() : newPlainNote(kind))
 
 const TABS: Tab[] = ['today', 'reminders', 'notes', 'clock', 'weather']
 const tabFromHash = (): Tab => { const h = location.hash.slice(1) as Tab; return TABS.includes(h) ? h : 'today' }
 
-/** While the app is open, show due alerts in-app (push covers the closed state). */
+/** While the app is open, show due alerts in-app (push covers the closed state).
+ *  In the Windows program they also pop up as real Windows notifications (it keeps running in the tray). */
 function useInAppAlerts() {
   useEffect(() => {
     const shown = new Set<string>()
@@ -38,14 +40,20 @@ function useInAppAlerts() {
         for (const a of r.alerts) {
           const key = `${r.id}:${a}:${r.due_at}`
           const t = alertTime(r, a).getTime()
-          if (t <= now && t > now - 60_000 && !shown.has(key)) { shown.add(key); toast(`⏰ ${r.title}`) }
+          if (t <= now && t > now - 60_000 && !shown.has(key)) {
+            shown.add(key); toast(`⏰ ${r.title}`)
+            desktopApp?.notify(r.title, alertBody(r, a), 'reminders')
+          }
         }
       }
       rollRepeating()
     }
     tick()
     const id = setInterval(tick, 15_000)
-    const timers = setInterval(() => tickTimers((t) => toast(`⏱ ${t.name || 'טיימר'}: הזמן נגמר`)), 500)
+    const timers = setInterval(() => tickTimers((t) => {
+      toast(`⏱ ${t.name || 'טיימר'}: הזמן נגמר`)
+      desktopApp?.notify(`⏱ ${t.name || 'טיימר'}`, 'הטיימר הסתיים', 'clock')
+    }), 500)
     return () => { clearInterval(id); clearInterval(timers) }
   }, [])
 }

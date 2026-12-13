@@ -32,3 +32,11 @@ npm run dev
 Edge function `assistant` (supabase/functions/assistant) calls Claude (`claude-opus-5-5`, effort low) with tools
 create_reminder / add_to_list / create_note; the app applies the returned actions locally (with undo).
 Needs the Edge Function secret `ANTHROPIC_API_KEY`. Only user ids listed in `app_config.assistant_users` may call it.
+
+## Windows program (`desktop/`)
+
+A native Windows window around the live site (Electron), so it shares the same account and stays in sync with the phone.
+It runs in the tray next to the clock so reminders pop up as Windows notifications, starts with Windows, has a right-click menu and keeps its window size.
+`.github/workflows/desktop.yml` builds `MaNotes-Setup.exe` on every change under `desktop/` and publishes it as a Release:
+https://github.com/eyalha6-dot/manotes/releases/latest/download/MaNotes-Setup.exe
+Bump `version` in `desktop/package.json` to ship a new version; installed copies update themselves. Changes to the site itself need no new installer.

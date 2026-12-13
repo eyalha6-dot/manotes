@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react'
+import { desktopApp } from './desktopApp'
 
 export type Theme = 'system' | 'light' | 'dark'
 const KEY = 'manotes:theme'
@@ -10,6 +11,7 @@ function apply() {
   if (theme === 'system') root.removeAttribute('data-theme'); else root.setAttribute('data-theme', theme)
   const dark = theme === 'dark' || (theme === 'system' && matchMedia('(prefers-color-scheme: dark)').matches)
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#111113' : '#EDEDEA')
+  desktopApp?.setTheme(theme) // Windows program: title bar follows the app's theme
 }
 export function initTheme() {
   apply()
