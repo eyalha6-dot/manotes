@@ -9,6 +9,9 @@ const APP_URL = process.env.MANOTES_URL || 'https://eyalha6-dot.github.io/manote
 const APP_ID = 'com.eyalha6.manotes'
 const BG = { light: '#EDEDEA', dark: '#111113' }
 
+// If an earlier run found the window painting nothing (a graphics-driver problem), draw without the GPU.
+try { if (JSON.parse(fs.readFileSync(path.join(app.getPath('userData'), 'settings.json'), 'utf8')).noGpu) app.disableHardwareAcceleration() } catch { /* first run */ }
+
 app.setAppUserModelId(APP_ID) // Windows needs this for notifications to show
 if (!app.requestSingleInstanceLock()) { app.quit(); process.exit(0) }
 
@@ -115,6 +118,37 @@ function createWindow() {
   const recover = () => { if (Date.now() - lastRecover < 15000) return; lastRecover = Date.now(); if (!win.isDestroyed()) win.webContents.reload() }
   win.webContents.on('render-process-gone', (_e, d) => { if (d.reason !== 'clean-exit') recover() })
   win.on('unresponsive', recover)
+
+  // Blank-window watchdog: if the page is running but the window shows one flat colour for a while,
+  // reload; if it is still blank after that, switch drawing to software (no GPU) and restart.
+  let blankStrikes = 0
+  const looksBlank = async () => {
+    if (win.isDestroyed() || !win.isVisible() || win.isMinimized()) return false
+    const img = await win.webContents.capturePage()
+    const { width, height } = img.getSize()
+    if (width < 50 || height < 50) return false
+    const bmp = img.toBitmap()
+    const first = bmp.readUInt32LE(0)
+    let same = 0, n = 0
+    for (let y = 0; y < height; y += Math.max(1, Math.floor(height / 40))) {
+      for (let x = 0; x < width - 20; x += Math.max(1, Math.floor(width / 40))) {
+        n++; if (bmp.readUInt32LE((y * width + x) * 4) === first) same++
+      }
+    }
+    return same / n > 0.995
+  }
+  const checkBlank = async () => {
+    try {
+      if (!(await looksBlank())) { blankStrikes = 0; return }
+      const hasContent = await win.webContents.executeJavaScript("!!document.querySelector('#root > *') && !document.getElementById('boot')").catch(() => false)
+      if (!hasContent) return
+      blankStrikes++
+      if (blankStrikes === 1) win.webContents.reloadIgnoringCache()
+      else if (!settings.noGpu) { settings.noGpu = true; fs.writeFileSync(settingsPath, JSON.stringify(settings)); app.relaunch(); quitting = true; app.exit(0) }
+    } catch { /* ignore */ }
+  }
+  win.webContents.on('did-finish-load', () => { setTimeout(checkBlank, 8000); setTimeout(checkBlank, 20000) })
+  win.on('show', () => setTimeout(checkBlank, 6000))
 
   win.webContents.on('before-input-event', (e, input) => {
     if (input.type !== 'keyDown') return
