@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { Note } from '../types'
 import type { Tab } from './TabBar'
-import { IconBell, IconCalendar, IconClock, IconDownload, IconGear, IconHome, IconKeyboard, IconList, IconNote, IconWeather } from './Icons'
+import { IconBell, IconClock, IconDownload, IconGear, IconHome, IconKeyboard, IconList, IconNote, IconWeather } from './Icons'
 import { useStore, type SyncStatus } from '../store'
 import { installApp, useCanInstall } from '../desktop'
 import { WINDOWS_DOWNLOAD, desktopApp, isWindows } from '../desktopApp'
@@ -11,8 +11,7 @@ const NAV: { id: Tab; label: string; Icon: typeof IconHome }[] = [
   { id: 'reminders', label: 'תזכורות', Icon: IconBell },
   { id: 'notes', label: 'פתקים', Icon: IconNote },
   { id: 'clock', label: 'שעון', Icon: IconClock },
-  { id: 'weather', label: 'תחזית', Icon: IconWeather },
-  { id: 'calendar', label: 'יומן', Icon: IconCalendar }
+  { id: 'weather', label: 'תחזית', Icon: IconWeather }
 ]
 
 const SYNC: Record<SyncStatus, string> = {
@@ -97,7 +96,7 @@ export function Sidebar({ current, onChange, onNewReminder, onNewNote, onSetting
 }
 
 export const SHORTCUTS: [string, string][] = [
-  ['1 – 6', 'מעבר בין המסכים'],
+  ['1 – 5', 'מעבר בין המסכים'],
   ['N', 'פתק חדש'],
   ['L', 'רשימה חדשה'],
   ['P', 'סיסמה חדשה'],
