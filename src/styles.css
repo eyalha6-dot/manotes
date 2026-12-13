@@ -1154,3 +1154,14 @@ html.desk .app[data-tab="notes"] .pw-row-open { min-height: 62px; }
 .task-wrap { animation: task-in .38s var(--spring) backwards; }
 @keyframes task-in { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
 .tasks-empty { padding: 18px 20px 20px; color: var(--muted); font-size: 15px; font-weight: 600; text-align: center; animation: fade-in .4s ease both; }
+
+/* Wide screens (e.g. a maximized 1920px window): use the room instead of a narrow centered column. */
+@media (min-width: 1440px) {
+  :root { --side-w: 292px; --list-w: 440px; }
+  html.desk .app { max-width: 1440px; padding: 48px 64px 64px; gap: 20px; }
+  html.desk .app[data-tab="today"] { max-width: none; column-gap: 36px; row-gap: 26px; }
+  html.desk .app[data-tab="today"] .quick button { height: 104px; font-size: 17px; }
+  html.desk .app[data-tab="weather"], html.desk .app[data-tab="clock"] { max-width: 1440px; }
+  html.desk .page-body { max-width: 1000px; }
+  html.desk .page-toolbar { max-width: 1000px; }
+}
