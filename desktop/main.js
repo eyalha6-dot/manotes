@@ -110,6 +110,12 @@ function createWindow() {
     void win.loadFile(path.join(__dirname, 'offline.html'), { query: { url: url || APP_URL } })
   })
 
+  // If the page process dies or hangs, bring it back instead of leaving a black window.
+  let lastRecover = 0
+  const recover = () => { if (Date.now() - lastRecover < 15000) return; lastRecover = Date.now(); if (!win.isDestroyed()) win.webContents.reload() }
+  win.webContents.on('render-process-gone', (_e, d) => { if (d.reason !== 'clean-exit') recover() })
+  win.on('unresponsive', recover)
+
   win.webContents.on('before-input-event', (e, input) => {
     if (input.type !== 'keyDown') return
     const ctrl = input.control || input.meta

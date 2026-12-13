@@ -18,7 +18,15 @@ if ('serviceWorker' in navigator && import.meta.env.PROD) {
   const hadController = !!navigator.serviceWorker.controller
   const openedAt = Date.now()
   let reloaded = false
-  const reload = () => { if (!reloaded) { reloaded = true; location.reload() } }
+  const reload = () => {
+    if (reloaded) return
+    // Never reload in a loop: at most once every 2 minutes.
+    const last = Number(sessionStorage.getItem('manotes:sw-reload') || 0)
+    if (Date.now() - last < 120_000) return
+    reloaded = true
+    sessionStorage.setItem('manotes:sw-reload', String(Date.now()))
+    location.reload()
+  }
   navigator.serviceWorker.addEventListener('controllerchange', () => {
     if (!hadController) return
     if (document.visibilityState === 'hidden' || Date.now() - openedAt < 4000) reload()
