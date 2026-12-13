@@ -1,5 +1,6 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
+import { ErrorBoundary } from './components/ErrorBoundary'
 import { registerSW } from 'virtual:pwa-register'
 import { App } from './App'
 import { startSync } from './store'
@@ -63,7 +64,7 @@ setTimeout(() => {
   setTimeout(() => root.classList.remove('intro-in'), 1100)
 }, 900)
 
-createRoot(document.getElementById('root')!).render(<StrictMode><App /></StrictMode>)
+createRoot(document.getElementById('root')!).render(<StrictMode><ErrorBoundary><App /></ErrorBoundary></StrictMode>)
 
 // Fade the launch screen out once the first frame of the app is painted (fonts are local, so this is quick).
 const boot = document.getElementById('boot')

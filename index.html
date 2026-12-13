@@ -46,6 +46,21 @@
     <div id="root"></div>
     <script>
       /* Safety net: if the app hasn't started 9s after load (e.g. a half-updated cache), drop the offline cache and load fresh, at most once a minute. */
+      window.__mnErr = []
+      addEventListener('error', function (e) { __mnErr.push(String(e.message || e.error || (e.target && (e.target.src || e.target.href)) || 'error')) }, true)
+      addEventListener('unhandledrejection', function (e) { __mnErr.push('promise: ' + String(e.reason && (e.reason.stack || e.reason.message) || e.reason)) })
+      /* If the app drew nothing at all, say so (with the error) instead of leaving a dark window. */
+      setTimeout(function () {
+        var r = document.getElementById('root')
+        if (!r || r.childElementCount) return
+        var d = document.createElement('div')
+        d.setAttribute('dir', 'rtl')
+        d.style.cssText = 'position:fixed;inset:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;font:16px system-ui;color:#ECECE8;background:#111113;padding:24px;text-align:center'
+        d.innerHTML = '<b style="font-size:26px">MaNotes לא נטענה</b><button style="font:inherit;padding:10px 22px;border-radius:12px;border:0;background:#ECECE7;color:#111">נסה שוב</button><pre dir="ltr" style="max-width:90vw;white-space:pre-wrap;opacity:.6;font-size:12px"></pre>'
+        d.querySelector('pre').textContent = __mnErr.slice(-5).join('\n') || 'no error captured'
+        d.querySelector('button').onclick = function () { location.reload() }
+        document.body.appendChild(d)
+      }, 7000)
       setTimeout(function () {
         try {
           if (!document.getElementById('boot') || document.getElementById('boot').classList.contains('gone')) return
