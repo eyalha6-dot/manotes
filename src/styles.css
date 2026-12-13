@@ -1216,25 +1216,24 @@ html.desk.notes-split .bg-art { right: calc(var(--side-w) + var(--list-w)); }
 html.desk .bg-art { align-items: flex-end; }
 html.desk .bg-art-svg { margin-bottom: -2%; }
 html.desk .bg-art-svg { width: auto; height: min(84vh, 820px); }
-.ba-float { transform-box: view-box; transform-origin: 50% 100%; animation: ba-float 18s ease-in-out infinite; }
-.ba-hair { transform-box: view-box; transform-origin: 52% 18%; animation: ba-hair 8s ease-in-out infinite; }
+/* The whole drawing drifts as one composited layer (no re-drawing of the thin lines = no shimmer), only after it has been drawn. */
+.bg-art-svg { will-change: transform; transform-origin: 50% 100%; animation: ba-float 20s ease-in-out 1.4s infinite; }
 .ba-line, .ba-pulse { vector-effect: non-scaling-stroke; stroke-linecap: round; stroke-linejoin: round; }
-.ba-line { stroke: var(--ba-ink); stroke-width: 1.4px; stroke-dasharray: 1 1; opacity: var(--ba-o);
+.ba-line { stroke: var(--ba-ink); stroke-width: 1.4px; stroke-dasharray: 1.02 3; stroke-dashoffset: 0; opacity: var(--ba-o);
   animation: ba-draw 1.15s cubic-bezier(.45,.05,.25,1) calc(var(--i) * .04s) both; transition: opacity 1s ease; }
 .ba-pulse { stroke: var(--ba-glow); stroke-width: 2.2px; stroke-dasharray: .07 .93; animation: ba-flow 9s linear calc(1.2s + var(--i) * -1.7s) infinite both; }
 .ba-flow { opacity: .55; } .ba-flow-core { opacity: .75; }
 .ba-flow-core .ba-pulse { stroke: var(--ba-ink); stroke-width: 1.2px; }
 .ba-flow, .ba-flow-core { animation: ba-flow-in 1.2s ease .9s both; }
 html.intro .ba-line { --ba-o: .55; }
-@keyframes ba-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes ba-draw { from { stroke-dashoffset: 1.02; } to { stroke-dashoffset: 0; } }
 @keyframes ba-flow { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 @keyframes ba-flow-in { from { opacity: 0; } }
 @keyframes ba-float {
-  0%, 100% { transform: translate(0, 0) rotate(0) scale(1); }
-  33% { transform: translate(-1%, -1.4%) rotate(-.7deg) scale(1.01); }
-  66% { transform: translate(.9%, -.5%) rotate(.5deg) scale(1.005); }
+  0%, 100% { transform: translate3d(0, 0, 0) rotate(0); }
+  33% { transform: translate3d(-.8%, -1.2%, 0) rotate(-.5deg); }
+  66% { transform: translate3d(.7%, -.4%, 0) rotate(.35deg); }
 }
-@keyframes ba-hair { 0%, 100% { transform: rotate(0) skewX(0); } 30% { transform: rotate(-1.2deg) skewX(-.6deg); } 65% { transform: rotate(.9deg) skewX(.5deg); } }
 
 /* The app waits for the opening, then comes in over the background. */
 html.intro .app, html.intro .side, html.intro .tabbar, html.intro .desk-empty, html.intro .toast-host { opacity: 0; }
@@ -1248,6 +1247,6 @@ html.intro-in .desk-empty { animation: intro-fade .6s ease .2s both; }
 @keyframes intro-fade { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) {
   .ba-line { animation-name: intro-fade; stroke-dasharray: none; }
-  .ba-float { animation: none; }
+  .bg-art-svg { animation: none; }
   html.intro-in .app, html.intro-in .side, html.intro-in .tabbar { animation-name: intro-fade; }
 }
