@@ -1454,3 +1454,11 @@ html.desk .cv-day.on { background: color-mix(in srgb, var(--ink) 7%, transparent
   .cv-refresh:hover { color: var(--ink); }
 }
 @media (prefers-reduced-motion: reduce) { .cv-grid .cv-day, .cv-dayblock, .m-in1, .m-in-1, .m-in0 { animation: none !important; } }
+
+/* Crash screen (ErrorBoundary) */
+.crash { position: fixed; inset: 0; z-index: 50; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 24px; text-align: center; color: var(--ink, #ECECE8); }
+.crash h1 { font-size: 28px; margin: 0; }
+.crash p { margin: 0; opacity: .7; }
+.crash-btns { display: flex; gap: 10px; margin-top: 8px; }
+.crash pre { margin-top: 18px; max-width: min(720px, 92vw); max-height: 30vh; overflow: auto; font-size: 12px; opacity: .55; white-space: pre-wrap; text-align: left; }
+html.intro .crash { visibility: visible; }
