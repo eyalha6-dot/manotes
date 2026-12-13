@@ -51,7 +51,7 @@ export function Sidebar({ current, onChange, onNewReminder, onNewNote, onSetting
   return (
     <aside className="side" aria-label="ניווט ראשי">
       <div className="side-brand">
-        <img src={`${import.meta.env.BASE_URL}avatar-v2.png`} alt="" />
+        <span className="logo-glow"><img src={`${import.meta.env.BASE_URL}avatar-v3.png`} alt="" /></span>
         <div>
           <strong>MaNotes</strong>
           <span className="side-clock">
