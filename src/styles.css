@@ -1217,7 +1217,7 @@ html.desk .bg-art { align-items: flex-end; }
 html.desk .bg-art-svg { margin-bottom: -2%; }
 html.desk .bg-art-svg { width: auto; height: min(84vh, 820px); }
 /* The whole drawing drifts as one composited layer (no re-drawing of the thin lines = no shimmer), only after it has been drawn. */
-.bg-art-svg { will-change: transform; transform-origin: 50% 100%; animation: ba-float 20s ease-in-out 1.4s infinite; }
+.bg-art-svg { will-change: transform; transform-origin: 50% 100%; animation: ba-float 14s ease-in-out 1.4s infinite; }
 .ba-line, .ba-pulse { vector-effect: non-scaling-stroke; stroke-linecap: round; stroke-linejoin: round; }
 .ba-line { stroke: var(--ba-ink); stroke-width: 1.4px; stroke-dasharray: 1.02 3; stroke-dashoffset: 0; opacity: var(--ba-o);
   animation: ba-draw 1.15s cubic-bezier(.45,.05,.25,1) calc(var(--i) * .04s) both; transition: opacity 1s ease; }
@@ -1229,11 +1229,8 @@ html.intro .ba-line { --ba-o: .55; }
 @keyframes ba-draw { from { stroke-dashoffset: 1.02; } to { stroke-dashoffset: 0; } }
 @keyframes ba-flow { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 @keyframes ba-flow-in { from { opacity: 0; } }
-@keyframes ba-float {
-  0%, 100% { transform: translate3d(0, 0, 0) rotate(0); }
-  33% { transform: translate3d(-.8%, -1.2%, 0) rotate(-.5deg); }
-  66% { transform: translate3d(.7%, -.4%, 0) rotate(.35deg); }
-}
+/* Only a slow vertical breath: nothing slides sideways, so the app in front never seems to move. */
+@keyframes ba-float { 0%, 100% { transform: translate3d(0, 0, 0) scale(1); } 50% { transform: translate3d(0, -.8%, 0) scale(1.008); } }
 
 /* The app waits for the opening, then comes in over the background. */
 html.intro .app, html.intro .side, html.intro .tabbar, html.intro .desk-empty, html.intro .toast-host { opacity: 0; }
