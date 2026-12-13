@@ -1,7 +1,7 @@
 {
   "name": "manotes-desktop",
   "productName": "MaNotes",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "MaNotes for Windows",
   "author": "Eyal",
   "private": true,

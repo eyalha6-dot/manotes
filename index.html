@@ -44,6 +44,21 @@
   <body>
     <div id="boot" aria-hidden="true"></div>
     <div id="root"></div>
+    <script>
+      /* Safety net: if the app hasn't started 9s after load (e.g. a half-updated cache), drop the offline cache and load fresh, at most once a minute. */
+      setTimeout(function () {
+        try {
+          if (!document.getElementById('boot') || document.getElementById('boot').classList.contains('gone')) return
+          var last = +sessionStorage.getItem('manotes:rescue') || 0
+          if (Date.now() - last < 60000) return
+          sessionStorage.setItem('manotes:rescue', String(Date.now()))
+          var jobs = []
+          if (navigator.serviceWorker) jobs.push(navigator.serviceWorker.getRegistrations().then(function (rs) { return Promise.all(rs.map(function (r) { return r.unregister() })) }))
+          if (window.caches) jobs.push(caches.keys().then(function (ks) { return Promise.all(ks.map(function (k) { return caches.delete(k) })) }))
+          Promise.all(jobs).then(function () { location.reload() }, function () { location.reload() })
+        } catch (e) { location.reload() }
+      }, 9000)
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
