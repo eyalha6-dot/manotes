@@ -1201,3 +1201,49 @@ html.desk .app[data-tab="notes"] .pw-row-open { min-height: 62px; }
   .logo-glow::after { animation: glow-fade 4.8s ease-in-out infinite; }
 }
 @keyframes glow-fade { 0%, 100% { opacity: .55; } 50% { opacity: 1; } }
+
+/* ===== Background character as line art (Eyal, 2026-12-13) ===== */
+.app { position: relative; z-index: 1; }
+.bg-art { position: fixed; z-index: 0; inset: 0; pointer-events: none; display: flex; justify-content: center; align-items: flex-end; overflow: hidden;
+  --ba-ink: #ECECE8; --ba-glow: #B9C4FF; --ba-o: .16; }
+:root[data-theme="light"] .bg-art { --ba-ink: #18181A; --ba-glow: #3A4D9C; --ba-o: .13; }
+@media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) .bg-art { --ba-ink: #18181A; --ba-glow: #3A4D9C; --ba-o: .13; } }
+html.desk .bg-art { right: var(--side-w); }
+html.desk.notes-split .bg-art { right: calc(var(--side-w) + var(--list-w)); }
+.bg-art-svg { width: min(92vw, 520px); height: auto; flex-shrink: 0; overflow: visible; }
+/* Phone: the whole drawing sits in the middle of the screen so it is complete and clean on open. */
+.bg-art { align-items: center; }
+html.desk .bg-art { align-items: flex-end; }
+html.desk .bg-art-svg { margin-bottom: -2%; }
+html.desk .bg-art-svg { width: auto; height: min(84vh, 820px); }
+/* The whole drawing drifts as one composited layer (no re-drawing of the thin lines = no shimmer), only after it has been drawn. */
+.bg-art-svg { will-change: transform; transform-origin: 50% 100%; animation: ba-float 14s ease-in-out 1.4s infinite; }
+.ba-line, .ba-pulse { vector-effect: non-scaling-stroke; stroke-linecap: round; stroke-linejoin: round; }
+.ba-line { stroke: var(--ba-ink); stroke-width: 1.4px; stroke-dasharray: 1.02 3; stroke-dashoffset: 0; opacity: var(--ba-o);
+  animation: ba-draw 1.15s cubic-bezier(.45,.05,.25,1) calc(var(--i) * .04s) both; transition: opacity 1s ease; }
+.ba-pulse { stroke: var(--ba-glow); stroke-width: 2.2px; stroke-dasharray: .07 .93; animation: ba-flow 9s linear calc(1.2s + var(--i) * -1.7s) infinite both; }
+.ba-flow { opacity: .55; } .ba-flow-core { opacity: .75; }
+.ba-flow-core .ba-pulse { stroke: var(--ba-ink); stroke-width: 1.2px; }
+.ba-flow, .ba-flow-core { animation: ba-flow-in 1.2s ease .9s both; }
+html.intro .ba-line { --ba-o: .55; }
+@keyframes ba-draw { from { stroke-dashoffset: 1.02; } to { stroke-dashoffset: 0; } }
+@keyframes ba-flow { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes ba-flow-in { from { opacity: 0; } }
+/* Only a slow vertical breath: nothing slides sideways, so the app in front never seems to move. */
+@keyframes ba-float { 0%, 100% { transform: translate3d(0, 0, 0) scale(1); } 50% { transform: translate3d(0, -.8%, 0) scale(1.008); } }
+
+/* The app waits for the opening, then comes in over the background. */
+html.intro .app, html.intro .side, html.intro .tabbar, html.intro .desk-empty, html.intro .toast-host { opacity: 0; }
+html.intro-in .app { animation: intro-rise .75s cubic-bezier(.22,.61,.36,1) both; }
+html.intro-in .side { animation: intro-side .7s cubic-bezier(.22,.61,.36,1) both; }
+html.intro-in .tabbar { animation: intro-up .7s cubic-bezier(.22,.61,.36,1) .15s both; }
+html.intro-in .desk-empty { animation: intro-fade .6s ease .2s both; }
+@keyframes intro-rise { from { opacity: 0; transform: translateY(16px) scale(.985); } }
+@keyframes intro-side { from { opacity: 0; transform: translateX(22px); } }
+@keyframes intro-up { from { opacity: 0; transform: translateY(30px); } }
+@keyframes intro-fade { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .ba-line { animation-name: intro-fade; stroke-dasharray: none; }
+  .bg-art-svg { animation: none; }
+  html.intro-in .app, html.intro-in .side, html.intro-in .tabbar { animation-name: intro-fade; }
+}
