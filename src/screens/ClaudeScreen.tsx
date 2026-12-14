@@ -9,7 +9,7 @@ import { monogram } from '../passwords'
 import { useDesktop } from '../desktop'
 import { fmtTime, relDay } from '../util'
 import {
-  addProject, dropFailed, imageUrl, refreshClaude, retrySend, saveProject, sendToClaude, setItemDeleted, setItemDone, useClaude,
+  addProject, dropFailed, imageUrl, projectLogo, refreshClaude, retrySend, saveProject, sendToClaude, setItemDeleted, setItemDone, useClaude,
   type ClaudeProject, type InboxItem
 } from '../claudeInbox'
 
@@ -72,15 +72,24 @@ export function ClaudeScreen() {
   )
 }
 
+/** The project's own app icon when there is one, otherwise a coloured letter (General: a spark). */
+function ProjectMark({ p, big }: { p: ClaudeProject; big?: boolean }) {
+  const logo = projectLogo(p)
+  const [broken, setBroken] = useState(false)
+  if (logo && !broken) return <img className={`ci-logo${big ? ' big' : ''}`} src={logo} alt="" onError={() => setBroken(true)} />
+  const { letter, hue } = monogram(p.name)
+  return <span className={`ci-mono${big ? ' big' : ''}`} style={{ '--h': hue } as React.CSSProperties} aria-hidden="true">{p.is_general ? <IconSparkle size={big ? 30 : 24} /> : letter}</span>
+}
+
 function ProjectTile({ p, items, index, onOpen }: { p: ClaudeProject; items: InboxItem[]; index: number; onOpen: () => void }) {
   const openItems = items.filter((i) => i.status === 'open')
   const last = [...items].sort((a, b) => b.created_at.localeCompare(a.created_at))[0]
-  const { letter, hue } = monogram(p.name)
+  const { hue } = monogram(p.name)
   const preview = last ? (last.body.trim().split('\n')[0] || (last.images.length || last.previews?.length ? '📷 תמונה' : '')) : ''
   return (
     <button className={`ci-tile${p.is_general ? ' general' : ''}`} style={{ '--i': index, '--h': hue } as React.CSSProperties} onClick={onOpen}
       aria-label={`${p.name}: ${openItems.length ? `${openItems.length} פתוחות` : 'אין משימות פתוחות'}`}>
-      <span className="ci-mono" aria-hidden="true">{p.is_general ? <IconSparkle size={24} /> : letter}</span>
+      <ProjectMark p={p} />
       {openItems.length > 0 && <span className="ci-badge" key={openItems.length}>{openItems.length}</span>}
       <span className="ci-tile-foot">
         <span className="ci-tile-name">{p.name}</span>
@@ -209,7 +218,7 @@ function ClaudeChat({ project, onClose }: { project: ClaudeProject; onClose: () 
       top={<>
         <button className="glass-btn" aria-label="חזרה" onClick={dismiss}><IconBack size={22} /></button>
         <div className="ci-chat-title">
-          <strong>{project.name}</strong>
+          <strong>{projectLogo(project) && <img className="ci-logo tiny" src={projectLogo(project)!} alt="" />}{project.name}</strong>
           <span>{openCount ? (openCount === 1 ? 'משימה אחת פתוחה' : `${openCount} משימות פתוחות`) : items.length ? 'הכל טופל' : 'לקלוד, לכשיחזור'}</span>
         </div>
         <button className="glass-btn" aria-label="עריכת פרויקט" onClick={() => setEditing(true)}><IconEdit size={20} /></button>
@@ -241,7 +250,7 @@ function ClaudeChat({ project, onClose }: { project: ClaudeProject; onClose: () 
       <div className="ci-thread">
         {!items.length && (
           <div className="ci-empty">
-            <span className="ci-mono big" style={{ '--h': monogram(project.name).hue } as React.CSSProperties}>{project.is_general ? <IconSparkle size={30} /> : monogram(project.name).letter}</span>
+            <ProjectMark p={project} big />
             <p>{project.is_general ? 'כאן רושמים דברים כלליים לקלוד, שלא שייכים לפרויקט מסוים.' : `כאן רושמים לקלוד הערות, תיקונים ורעיונות ל-${project.name}.`}</p>
             <span>אפשר לצרף צילומי מסך. כל הודעה היא משימה, וקלוד יסמן ✓ כשיסיים.</span>
           </div>
