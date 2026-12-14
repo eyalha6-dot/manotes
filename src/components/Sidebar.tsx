@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
 import type { Note } from '../types'
 import type { Tab } from './TabBar'
-import { IconBell, IconClock, IconDownload, IconGear, IconHome, IconKeyboard, IconList, IconNote, IconWeather } from './Icons'
+import { IconBell, IconClaude, IconClock, IconDownload, IconGear, IconHome, IconKeyboard, IconList, IconNote, IconWeather } from './Icons'
 import { useStore, type SyncStatus } from '../store'
+import { useClaude } from '../claudeInbox'
 import { installApp, useCanInstall } from '../desktop'
 import { WINDOWS_DOWNLOAD, desktopApp, isWindows } from '../desktopApp'
 
@@ -11,7 +12,8 @@ const NAV: { id: Tab; label: string; Icon: typeof IconHome }[] = [
   { id: 'reminders', label: 'תזכורות', Icon: IconBell },
   { id: 'notes', label: 'פתקים', Icon: IconNote },
   { id: 'clock', label: 'שעון', Icon: IconClock },
-  { id: 'weather', label: 'תחזית', Icon: IconWeather }
+  { id: 'weather', label: 'תחזית', Icon: IconWeather },
+  { id: 'claude', label: 'קלוד', Icon: IconClaude }
 ]
 
 const SYNC: Record<SyncStatus, string> = {
@@ -36,6 +38,7 @@ export function Sidebar({ current, onChange, onNewReminder, onNewNote, onSetting
   const reminders = useStore((s) => s.reminders)
   const notes = useStore((s) => s.notes)
   const sync = useStore((s) => s.sync)
+  const claudeOpen = useClaude((s) => s.items.filter((i) => !i.deleted && i.status === 'open').length)
   const canInstall = useCanInstall()
   const now = useMinute()
   const idx = Math.max(0, NAV.findIndex((n) => n.id === current))
@@ -45,7 +48,8 @@ export function Sidebar({ current, onChange, onNewReminder, onNewNote, onSetting
   const counts: Partial<Record<Tab, number>> = {
     today: live.filter((r) => new Date(r.due_at) <= dayEnd).length,
     reminders: live.length,
-    notes: notes.filter((n) => !n.deleted && n.kind !== 'password').length
+    notes: notes.filter((n) => !n.deleted && n.kind !== 'password').length,
+    claude: claudeOpen
   }
 
   return (
@@ -96,7 +100,7 @@ export function Sidebar({ current, onChange, onNewReminder, onNewNote, onSetting
 }
 
 export const SHORTCUTS: [string, string][] = [
-  ['1 – 5', 'מעבר בין המסכים'],
+  ['1 – 6', 'מעבר בין המסכים'],
   ['N', 'פתק חדש'],
   ['L', 'רשימה חדשה'],
   ['P', 'סיסמה חדשה'],

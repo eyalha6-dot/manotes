@@ -46,3 +46,7 @@ export const IconEyeOff = (p: P) => <svg {...base(p)}><path d="M10.6 5.6A9.8 9.8
 export const IconUserSm = (p: P) => <svg {...base(p)}><circle cx="12" cy="8.5" r="3.5" /><path d="M5 20a7 7 0 0 1 14 0" /></svg>
 export const IconChevron = (p: P) => <svg {...base({ strokeWidth: 2.4, ...p })}><path d="M15 5l-7 7 7 7" /></svg>
 export const IconWand = (p: P) => <svg {...base(p)}><path d="M4 20 16 8M14 6l4 4" /><path d="M19 2v3M17.5 3.5h3M6 4v2M5 5h2M20 14v2M19 15h2" /></svg>
+export const IconImage = (p: P) => <svg {...base(p)}><rect x="3" y="4.5" width="18" height="15" rx="3" /><circle cx="8.5" cy="9.5" r="1.8" /><path d="M21 15.5l-5-5L6 19.5" /></svg>
+export const IconEdit = (p: P) => <svg {...base(p)}><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z" /><path d="M13.5 6.5l4 4" /></svg>
+/** Claude tab: a chat bubble with a small spark */
+export const IconClaude = (p: P) => <svg {...base(p)}><path d="M20 12.5a7.5 7.5 0 0 1-11 6.6L4 20l1.1-4.3A7.5 7.5 0 1 1 20 12.5z" /><path d="M12.5 8.5l.9 2.3 2.3.9-2.3.9-.9 2.3-.9-2.3-2.3-.9 2.3-.9z" /></svg>
