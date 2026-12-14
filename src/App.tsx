@@ -14,6 +14,8 @@ import { AssistantSheet } from './screens/AssistantSheet'
 import type { Applied } from './assistant'
 import { ClockScreen } from './screens/ClockScreen'
 import { WeatherScreen } from './screens/WeatherScreen'
+import { ClaudeScreen } from './screens/ClaudeScreen'
+import { refreshClaude } from './claudeInbox'
 import { getState, rollRepeating } from './store'
 import { alertTime } from './util'
 import { tickTimers } from './clock'
@@ -26,7 +28,7 @@ import { BgArt } from './components/BgArt'
 
 const newNote = (kind: Note['kind']): Note => (kind === 'password' ? newPassword() : newPlainNote(kind))
 
-const TABS: Tab[] = ['today', 'reminders', 'notes', 'clock', 'weather']
+const TABS: Tab[] = ['today', 'reminders', 'notes', 'clock', 'weather', 'claude']
 const tabFromHash = (): Tab => { const h = location.hash.slice(1) as Tab; return TABS.includes(h) ? h : 'today' }
 
 /** While the app is open, show due alerts in-app (push covers the closed state).
@@ -68,6 +70,8 @@ export function App() {
   const [keys, setKeys] = useState(false)
   const desk = useDesktop()
   useInAppAlerts()
+  // Load the Claude tab in the background so the sidebar can show how many notes wait for Claude.
+  useEffect(() => { const t = setTimeout(() => void refreshClaude(), 2500); return () => clearTimeout(t) }, [])
 
   useEffect(() => {
     const onHash = () => setTab(tabFromHash())
@@ -140,6 +144,7 @@ export function App() {
         {tab === 'notes' && <NotesScreen onNew={(k) => openNote(newNote(k))} onOpen={openNote} selectedId={split ? note?.id : undefined} />}
         {tab === 'clock' && <ClockScreen />}
         {tab === 'weather' && <WeatherScreen />}
+        {tab === 'claude' && <ClaudeScreen />}
       </main>
       {!desk && <TabBar current={tab} onChange={go} />}
       {split && !note && (
