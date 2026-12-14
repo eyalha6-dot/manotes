@@ -25,6 +25,7 @@ export function TodayScreen({ onNewReminder, onNewNote, onOpenReminder, onOpenNo
   const nick = useNickname()
   const [checking, setChecking] = useState<string[]>([])
   const [quick, setQuick] = useState('')
+  const [editing, setEditing] = useState<{ id: string; text: string } | null>(null)
   const now = new Date()
 
   const upcoming = reminders.filter((r) => !r.deleted && !r.done && r.kind !== 'timer').sort((a, b) => a.due_at.localeCompare(b.due_at)).slice(0, 3)
@@ -60,6 +61,18 @@ export function TodayScreen({ onNewReminder, onNewNote, onOpenReminder, onOpenNo
     if (!it) return
     mutate((items) => items.filter((x) => x.id !== id))
     toast('המשימה נמחקה', () => mutate((items) => { const next = items.filter((x) => x.id !== id); next.splice(Math.min(idx, next.length), 0, it); return next }))
+  }
+  /** Tap a task to fix its text; Enter or tapping elsewhere saves, Esc cancels, emptying it deletes it (with undo). */
+  function finishEdit() {
+    const e = editing
+    if (!e) return
+    setEditing(null)
+    const text = e.text.trim()
+    const cur = main && getState().notes.find((n) => n.id === main.id)
+    const before = cur?.items.find((x) => x.id === e.id)
+    if (!before || text === before.text) return
+    if (!text) { removeItem(e.id); return }
+    mutate((items) => items.map((x) => (x.id === e.id ? { ...x, text } : x)), false)
   }
   /** Quick add: new task at the top. The board is created with its first task. */
   function addQuick() {
@@ -120,7 +133,15 @@ export function TodayScreen({ onNewReminder, onNewNote, onOpenReminder, onOpenNo
                     <button className={`circle-check${anim ? ' on burst' : ' off'}`} aria-label={`סמן כבוצע: ${i.text}`} onClick={() => complete(i.id, i.text)}>
                       {anim && <IconCheck size={16} />}
                     </button>
-                    <span className="item-text" style={{ fontSize: 17, marginInlineEnd: 'auto' }}>{i.text}</span>
+                    {editing?.id === i.id
+                      ? <label className="item-edit"><span className="sr-only">עריכת משימה</span>
+                          <AutoText className="item-input" value={editing.text} autoFocus enterKeyHint="done"
+                            onFocus={(e) => { const el = e.currentTarget; el.setSelectionRange(el.value.length, el.value.length) }}
+                            onChange={(e) => setEditing({ id: i.id, text: e.target.value })} onEnter={finishEdit} onBlur={finishEdit}
+                            onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); setEditing(null) } }} /></label>
+                      : <span className="item-text editable" role="button" tabIndex={0} aria-label={`ערוך: ${i.text}`} style={{ fontSize: 17, marginInlineEnd: 'auto' }}
+                          onClick={() => !anim && setEditing({ id: i.id, text: i.text })}
+                          onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setEditing({ id: i.id, text: i.text }) } }}>{i.text}</span>}
                     <StarButton on={!!i.star} text={i.text} onToggle={() => toggleStar(i.id)} />
                   </div>
                 </SwipeRow>
