@@ -9,7 +9,7 @@ import { nowIso, uid } from './util'
  * random file names) so any Claude session can read it through the Supabase connector and mark
  * items done. A copy is cached locally so the tab opens instantly.
  */
-export interface ClaudeProject { id: string; name: string; slug: string; is_general: boolean; sort: number; deleted: boolean; created_at: string; updated_at: string }
+export interface ClaudeProject { id: string; name: string; slug: string; is_general: boolean; /** app icon: a path in the site (e.g. claude-logos/x.png) or a full URL */ logo?: string | null; sort: number; deleted: boolean; created_at: string; updated_at: string }
 export interface InboxImage { path: string; w?: number; h?: number }
 export interface InboxItem {
   id: string; project_id: string; body: string; images: InboxImage[]; status: 'open' | 'done'
@@ -37,6 +37,13 @@ function set(next: Partial<State>) {
 export function useClaude<T>(select: (s: State) => T): T {
   const s = useSyncExternalStore((f) => { subs.add(f); return () => subs.delete(f) }, () => state)
   return select(s)
+}
+
+/** Built-in logos, used when a project has none set. */
+const LOGOS: Record<string, string> = { manotes: 'icon-v3-192.png', 'chart-book': 'claude-logos/chart-book-v1.png' }
+export function projectLogo(p: ClaudeProject): string | null {
+  const l = p.logo || LOGOS[p.slug]
+  return l ? (/^https?:/.test(l) ? l : `${import.meta.env.BASE_URL}${l}`) : null
 }
 
 export const imageUrl = (img: InboxImage) => `${SUPA_URL}/storage/v1/object/public/${BUCKET}/${img.path}`

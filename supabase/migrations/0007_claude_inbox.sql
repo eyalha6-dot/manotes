@@ -59,3 +59,6 @@ from public.claude_inbox i join public.claude_projects p on p.id = i.project_id
 where i.status = 'open' and not i.deleted and not p.deleted
 order by i.created_at;
 revoke all on public.claude_inbox_open from anon;
+
+-- 2026-12-14: optional app icon per project (site path like claude-logos/x.png, or a full URL)
+alter table public.claude_projects add column if not exists logo text;
