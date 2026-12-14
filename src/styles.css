@@ -1485,3 +1485,14 @@ html.desk .app[data-tab="claude"] { max-width: 1040px; }
 .ci-logo.tiny { width: 22px; height: 22px; border-radius: 6px; display: inline-block; vertical-align: -4px; margin-inline-end: 7px; animation: none; box-shadow: 0 0 0 1px rgba(0,0,0,.08); }
 :root[data-theme="dark"] .ci-logo { box-shadow: 0 0 0 1px rgba(255,255,255,.1), 0 4px 12px rgba(0,0,0,.4); }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .ci-logo { box-shadow: 0 0 0 1px rgba(255,255,255,.1), 0 4px 12px rgba(0,0,0,.4); } }
+/* the tasks board is a height-capped flex column on the computer: rows must never shrink,
+   or a long new task (or a long task) gets squeezed and its lines spill over the next rows */
+.tasks-board > * { flex-shrink: 0; }
+/* tap a task on the home board to edit it in place */
+.today-item .item-text.editable { cursor: text; border-radius: 8px; transition: background-color .2s ease, color .3s ease; }
+.item-edit { flex: 1; min-width: 0; display: flex; margin-inline-end: auto; animation: item-edit-in .22s ease both; }
+.item-edit .item-input { font-size: 17px; }
+html.desk .today-tasks .item-edit .item-input { font-size: 17.5px; }
+.today-item:has(.item-edit) { background: color-mix(in srgb, var(--accent) 6%, transparent); box-shadow: inset 3px 0 0 var(--accent); }
+@keyframes item-edit-in { from { opacity: .4; } }
+@media (hover: hover) and (pointer: fine) { .today-item .item-text.editable:hover { color: var(--accent-ink); } }
